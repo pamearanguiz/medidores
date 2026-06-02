@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Medidores360">
+<meta name="theme-color" content="#4af0a0">
+<link rel="manifest" href="manifest.json">
+<title>Medidores360</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+:root {
+  --bg:#0c0e16;--card:#131720;--card2:#191e2c;--border:#232b3e;
+  --accent:#4af0a0;--accent-dim:rgba(74,240,160,0.1);
+  --blue:#5b8fff;--blue-dim:rgba(91,143,255,0.1);
+  --water:#38d9f5;--gas:#ff7a5c;--heat:#ffb84a;
+  --text:#e8ecf4;--muted:#5a6480;--danger:#ff4d6a;
+  --r:16px;--safe-top:env(safe-area-inset-top,0px);--safe-bot:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:'Inter',system-ui,sans-serif;}
+#app{display:flex;flex-direction:column;height:100vh;height:-webkit-fill-available;}
+
+/* ── TOPBAR ── */
+.topbar{background:rgba(19,23,32,0.75);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--border);padding:calc(var(--safe-top)+12px) 18px 12px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;gap:10px;}
+.topbar-left{display:flex;align-items:center;gap:10px;}
+.topbar-logo{font-size:1.05rem;font-weight:800;color:var(--accent);letter-spacing:-0.5px;}
+.topbar-logo span{color:var(--text);}
+.role-chip{font-size:0.68rem;font-weight:700;padding:4px 10px;border-radius:20px;text-transform:uppercase;letter-spacing:0.5px;}
+.role-conserje{background:rgba(91,143,255,0.12);color:var(--blue);}
+.role-mayordomo{background:rgba(255,184,74,0.12);color:var(--heat);}
+.role-admin{background:rgba(74,240,160,0.12);color:var(--accent);}
+.role-comite{background:rgba(255,122,92,0.12);color:var(--gas);}
+.role-residente{background:rgba(180,130,255,0.15);color:#b482ff;}
+.topbar-right{display:flex;align-items:center;gap:8px;}
+.sync-dot{font-size:0.72rem;font-weight:600;padding:4px 8px;border-radius:20px;}
+.sync-dot.on{background:rgba(74,240,160,0.1);color:var(--accent);}
+.sync-dot.off{background:rgba(255,184,74,0.1);color:var(--heat);}
+.btn-logout{background:transparent;border:1px solid var(--border);border-radius:8px;color:var(--muted);font-size:0.72rem;font-weight:600;padding:5px 10px;cursor:pointer;}
+
+/* ── SCREENS ── */
+.screens{flex:1;overflow:hidden;position:relative;}
+.screen{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;display:none;padding-bottom:calc(72px + var(--safe-bot));}
+.screen.active{display:block;animation:fadeUp 0.22s ease;}
+.screen-inner{padding:18px;max-width:500px;margin:0 auto;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+
+/* ── BOTTOM NAV ── */
+.bottomnav{background:rgba(19,23,32,0.75);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--border);padding:6px 0 calc(var(--safe-bot)+6px);display:flex;flex-shrink:0;}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;border:none;background:transparent;cursor:pointer;color:var(--muted);font-size:0.6rem;font-weight:700;font-family:'Inter',sans-serif;text-transform:uppercase;letter-spacing:0.5px;transition:color 0.15s;position:relative;}
+.nav-item.active{color:var(--accent);}
+.nav-icon{font-size:1.35rem;line-height:1;}
+.nav-badge{position:absolute;top:2px;right:calc(50% - 20px);background:var(--danger);color:#fff;border-radius:10px;font-size:0.58rem;font-weight:800;padding:1px 5px;min-width:16px;text-align:center;display:none;}
+.nav-badge.show{display:block;}
+.nav-item.hidden-nav{display:none;}
+
+/* ── CARDS ── */
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:16px;margin-bottom:12px;}
+.card-title{font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:14px;display:flex;align-items:center;gap:6px;}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block;flex-shrink:0;}
+.dot-w{background:var(--water);}.dot-g{background:var(--gas);}.dot-h{background:var(--heat);}.dot-a{background:var(--accent);}
+
+/* ── STATS ── */
+.stats-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;}
+.stat-box{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:14px;}
+.stat-label{font-size:0.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:5px;}
+.stat-val{font-size:1.65rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;}
+.stat-sub{font-size:0.68rem;color:var(--muted);margin-top:3px;}
+
+/* ── PROGRESS ── */
+.prog-wrap{height:7px;background:var(--border);border-radius:4px;overflow:hidden;margin:8px 0 5px;}
+.prog-bar{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--accent),var(--blue));transition:width 0.4s;}
+.prog-labels{display:flex;justify-content:space-between;font-size:0.7rem;color:var(--muted);}
+
+/* ── HEADERS ── */
+.sec-h{font-size:1.25rem;font-weight:800;margin-bottom:3px;letter-spacing:-0.3px;}
+.sec-sub{font-size:0.8rem;color:var(--muted);margin-bottom:18px;}
+
+/* ── FORM ── */
+.field{margin-bottom:12px;}
+.field-label{font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:var(--muted);margin-bottom:6px;display:block;}
+.field input,.field select{width:100%;background:var(--card2);border:1.5px solid var(--border);border-radius:12px;color:var(--text);padding:13px 15px;font-family:'Inter',sans-serif;font-size:0.95rem;outline:none;transition:border-color 0.2s;-webkit-appearance:none;}
+.field input:focus,.field select:focus{border-color:var(--accent);}
+.field input.err{border-color:var(--danger)!important;}
+.field-err{font-size:0.73rem;color:var(--danger);margin-top:4px;display:none;}
+.field-err.show{display:block;}
+.reading-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+
+/* ── BUTTONS ── */
+.btn{width:100%;padding:15px;border-radius:14px;border:none;font-family:'Inter',sans-serif;font-size:0.95rem;font-weight:700;cursor:pointer;transition:all 0.2s cubic-bezier(0.4, 0, 0.2, 1);min-height:52px;}
+.btn:hover{filter:brightness(1.08);transform:translateY(-1px);}
+.btn-primary{background:var(--accent);color:#071009;}
+.btn-primary:active{transform:scale(0.97)!important;}
+.btn-secondary{background:var(--card2);color:var(--text);border:1.5px solid var(--border);margin-bottom:10px;}
+.btn-secondary:active{transform:scale(0.97)!important;}
+.btn-danger-outline{background:transparent;color:var(--danger);border:1.5px solid rgba(255,77,106,0.3);}
+.btn-sm{padding:9px 14px;font-size:0.82rem;width:auto;min-height:38px;border-radius:10px;}
+.btn-icon{display:flex;align-items:center;justify-content:center;gap:8px;}
+.btn-purple{background:rgba(180,130,255,0.15);border:1.5px solid rgba(180,130,255,0.3);color:#b482ff;}
+
+/* ── TOAST ── */
+.toast{position:fixed;top:calc(var(--safe-top)+64px);left:14px;right:14px;z-index:9999;padding:13px 16px;border-radius:14px;font-size:0.85rem;font-weight:600;display:flex;align-items:center;gap:9px;transform:translateY(-16px);opacity:0;transition:all 0.28s;pointer-events:none;backdrop-filter:blur(12px);}
+.toast.show{transform:translateY(0);opacity:1;}
+.toast-ok{background:rgba(74,240,160,0.15);border:1px solid rgba(74,240,160,0.35);color:var(--accent);}
+.toast-err{background:rgba(255,77,106,0.15);border:1px solid rgba(255,77,106,0.35);color:var(--danger);}
+.toast-warn{background:rgba(255,184,74,0.15);border:1px solid rgba(255,184,74,0.35);color:var(--heat);}
+
+/* ── LIST ITEMS ── */
+.list-item{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:14px 15px;margin-bottom:9px;}
+.li-row{display:flex;justify-content:space-between;align-items:center;}
+.li-depto{font-size:0.98rem;font-weight:700;}
+.li-sub{font-size:0.72rem;color:var(--muted);margin-top:3px;}
+.li-amount{font-size:1rem;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums;}
+
+/* ── BADGE ── */
+.badge{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:8px;font-size:0.68rem;font-weight:700;}
+.badge-ok{background:rgba(74,240,160,0.1);color:var(--accent);}
+.badge-warn{background:rgba(255,184,74,0.1);color:var(--heat);}
+.badge-off{background:rgba(91,143,255,0.1);color:var(--blue);}
+
+/* ── ALERT BANNER ── */
+.alert-banner{border-radius:12px;padding:11px 13px;margin-bottom:10px;font-size:0.8rem;font-weight:500;display:flex;gap:9px;align-items:flex-start;}
+.alert-banner.warn{background:rgba(255,184,74,0.08);border:1px solid rgba(255,184,74,0.25);color:var(--heat);}
+.alert-banner.info{background:var(--blue-dim);border:1px solid rgba(91,143,255,0.25);color:var(--blue);}
+
+/* ── PERIOD ROW ── */
+.period-row{display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap;}
+.period-row input,.period-row select{flex:1;min-width:140px;background:var(--card);border:1.5px solid var(--border);border-radius:12px;color:var(--text);padding:10px 14px;font-family:'Inter',sans-serif;font-size:0.88rem;outline:none;}
+.period-row input:focus{border-color:var(--accent);}
+
+/* ── EMPTY ── */
+.empty{text-align:center;padding:48px 20px;color:var(--muted);}
+.empty-icon{font-size:2.8rem;margin-bottom:10px;}
+.empty-title{font-size:0.95rem;font-weight:700;color:var(--text);margin-bottom:5px;}
+.empty-sub{font-size:0.8rem;}
+
+/* ── TOTAL PREVIEW ── */
+.total-preview{background:var(--card2);border-radius:var(--r);padding:16px;display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+.total-label{font-size:0.72rem;color:var(--muted);}
+.total-value{font-size:1.55rem;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums;}
+
+/* ── REPORT CARD ── */
+.report-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:16px;margin-bottom:12px;}
+.report-card.anomaly{border-color:rgba(255,184,74,0.35);}
+.rc-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;}
+.rc-depto{font-size:1.05rem;font-weight:800;}
+.rc-amount{font-size:1.1rem;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums;}
+.rc-lines{border-top:1px solid var(--border);padding-top:10px;display:flex;flex-direction:column;gap:6px;margin-bottom:12px;}
+.rc-line{display:flex;justify-content:space-between;font-size:0.78rem;}
+.rc-line-label{color:var(--muted);}
+.rc-line-val{font-weight:600;font-variant-numeric:tabular-nums;}
+.rc-actions{display:flex;gap:8px;}
+.btn-wa{background:rgba(37,211,102,0.12);border:1px solid rgba(37,211,102,0.3);color:#25d366;border-radius:10px;padding:9px 14px;font-size:0.82rem;font-weight:700;cursor:pointer;flex:1;display:flex;align-items:center;justify-content:center;gap:6px;}
+.btn-em{background:rgba(91,143,255,0.1);border:1px solid rgba(91,143,255,0.3);color:var(--blue);border-radius:10px;padding:9px 14px;font-size:0.82rem;font-weight:700;cursor:pointer;flex:1;display:flex;align-items:center;justify-content:center;gap:6px;}
+.btn-wa:active,.btn-em:active{transform:scale(0.96);}
+
+/* ── SETTINGS ── */
+.setting-group{margin-bottom:18px;}
+.setting-group-title{font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:8px;display:flex;align-items:center;gap:6px;}
+.setting-row{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:13px 15px;margin-bottom:7px;display:flex;justify-content:space-between;align-items:center;gap:10px;}
+.setting-row-label{font-size:0.85rem;font-weight:600;}
+.setting-row-sub{font-size:0.7rem;color:var(--muted);margin-top:2px;}
+.setting-row input{background:var(--card2);border:1.5px solid var(--border);border-radius:8px;color:var(--text);padding:7px 11px;font-family:'Inter',sans-serif;font-size:0.88rem;outline:none;width:115px;text-align:right;}
+.setting-row input:focus{border-color:var(--accent);}
+
+/* ── RESIDENTES TABLE ── */
+.res-item{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:13px 15px;margin-bottom:8px;}
+.res-depto{font-size:0.92rem;font-weight:700;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;}
+.res-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.res-field input{width:100%;background:var(--card2);border:1.5px solid var(--border);border-radius:8px;color:var(--text);padding:8px 11px;font-family:'Inter',sans-serif;font-size:0.8rem;outline:none;}
+.res-field input:focus{border-color:var(--accent);}
+.res-field label{font-size:0.65rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.5px;display:block;margin-bottom:4px;}
+
+/* ── PIN SCREEN ── */
+#pinScreen{position:fixed;inset:0;background:var(--bg);z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 24px;overflow-y:auto;}
+.pin-logo{font-size:1.4rem;font-weight:800;color:var(--accent);margin-bottom:4px;letter-spacing:-0.5px;}
+.pin-logo span{color:var(--text);}
+.pin-sub{font-size:0.82rem;color:var(--muted);margin-bottom:24px;text-align:center;}
+
+/* role selector */
+.pin-role-selector{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:340px;margin-bottom:20px;}
+.pin-role-btn{padding:13px 8px;border-radius:14px;border:2px solid var(--border);background:var(--card);color:var(--muted);font-family:'Inter',sans-serif;font-size:0.78rem;font-weight:700;cursor:pointer;text-align:center;transition:all 0.15s;}
+.pin-role-btn.sel{border-color:var(--accent);color:var(--accent);background:var(--accent-dim);}
+.pin-role-btn.sel-res{border-color:#b482ff;color:#b482ff;background:rgba(180,130,255,0.1);}
+.pin-role-btn .role-icon{font-size:1.4rem;display:block;margin-bottom:4px;}
+
+/* residente login extra fields */
+#pinResFields{display:none;width:100%;max-width:340px;margin-bottom:12px;}
+#pinResFields input{width:100%;background:var(--card2);border:1.5px solid var(--border);border-radius:12px;color:var(--text);padding:13px 15px;font-family:'Inter',sans-serif;font-size:1rem;outline:none;margin-bottom:10px;text-align:center;letter-spacing:2px;}
+#pinResFields input:focus{border-color:#b482ff;}
+#pinResLabel{font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:var(--muted);margin-bottom:8px;text-align:center;display:block;}
+
+/* pin pad */
+.pin-dots{display:flex;gap:14px;margin-bottom:20px;}
+.pin-dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--border);background:transparent;transition:all 0.15s;}
+.pin-dot.filled{background:var(--accent);border-color:var(--accent);}
+.pin-dot.filled-res{background:#b482ff;border-color:#b482ff;}
+.pin-keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;max-width:280px;}
+.pin-key{padding:17px;border-radius:14px;border:1.5px solid var(--border);background:var(--card);color:var(--text);font-family:'Inter',sans-serif;font-size:1.3rem;font-weight:700;cursor:pointer;text-align:center;transition:all 0.15s cubic-bezier(0.4, 0, 0.2, 1);}
+.pin-key:hover{border-color:var(--accent);background:var(--card2);}
+.pin-key:active{transform:scale(0.92);background:var(--border);}
+.pin-key.del{color:var(--muted);font-size:1rem;}
+.pin-key.enter{background:var(--accent-dim);border-color:rgba(74,240,160,0.3);color:var(--accent);}
+.pin-key.enter-res{background:rgba(180,130,255,0.1);border-color:rgba(180,130,255,0.3);color:#b482ff;}
+.pin-error{font-size:0.8rem;color:var(--danger);margin-top:-12px;margin-bottom:8px;height:20px;text-align:center;}
+
+/* ── RESIDENTE VIEW ── */
+.res-welcome{background:linear-gradient(135deg,rgba(180,130,255,0.12),rgba(74,240,160,0.08));border:1px solid rgba(180,130,255,0.2);border-radius:var(--r);padding:20px;margin-bottom:16px;text-align:center;}
+.res-welcome-depto{font-size:2rem;font-weight:800;color:#b482ff;font-variant-numeric:tabular-nums;}
+.res-welcome-sub{font-size:0.8rem;color:var(--muted);margin-top:4px;}
+
+.boleta{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:20px;margin-bottom:12px;}
+.boleta-header{text-align:center;margin-bottom:18px;padding-bottom:14px;border-bottom:1px dashed var(--border);}
+.boleta-title{font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:var(--muted);margin-bottom:6px;}
+.boleta-depto{font-size:1.6rem;font-weight:800;letter-spacing:-0.5px;}
+.boleta-periodo{font-size:0.85rem;color:var(--muted);margin-top:3px;}
+.boleta-lines{display:flex;flex-direction:column;gap:10px;margin-bottom:16px;}
+.boleta-line{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:var(--card2);border-radius:10px;}
+.boleta-line-left{display:flex;align-items:center;gap:10px;}
+.boleta-line-icon{font-size:1.2rem;}
+.boleta-line-label{font-size:0.82rem;font-weight:600;}
+.boleta-line-detail{font-size:0.7rem;color:var(--muted);margin-top:2px;}
+.boleta-line-amount{font-size:0.95rem;font-weight:700;font-variant-numeric:tabular-nums;}
+.boleta-total{background:var(--accent-dim);border:1px solid rgba(74,240,160,0.2);border-radius:12px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;}
+.boleta-total-label{font-size:0.78rem;color:var(--muted);}
+.boleta-total-value{font-size:1.5rem;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums;}
+.boleta-footer{text-align:center;font-size:0.7rem;color:var(--muted);}
+.boleta-actions{display:flex;gap:8px;margin-top:14px;}
+
+/* historial list residente */
+.hist-res-item{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:9px;cursor:pointer;transition:border-color 0.15s;}
+.hist-res-item:active{border-color:var(--accent);}
+.hist-res-row{display:flex;justify-content:space-between;align-items:center;}
+.hist-res-mes{font-size:0.95rem;font-weight:700;}
+.hist-res-amount{font-size:1rem;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums;}
+.hist-res-detail{font-size:0.72rem;color:var(--muted);margin-top:4px;}
+
+/* change pin */
+.pin-change-wrap{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:18px;margin-bottom:12px;}
+
+/* users mgmt */
+.user-item{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:13px 15px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;}
+.user-name{font-size:0.9rem;font-weight:700;}
+.btn-del-user{background:rgba(255,77,106,0.08);border:1px solid rgba(255,77,106,0.25);color:var(--danger);border-radius:8px;padding:5px 10px;font-size:0.75rem;cursor:pointer;}
+
+@keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-8px);}75%{transform:translateX(8px);}}
+.shake{animation:shake 0.3s ease;}
+</style>
+</head>
+<body>
+
+<!-- ════════════ PIN SCREEN ════════════ -->
+<div id="pinScreen">
+  <div class="pin-logo">Medidores<span>360</span></div>
+  <div class="pin-sub" id="pinSubtitle">Selecciona tu rol e ingresa tu PIN</div>
+
+  <div class="pin-role-selector">
+    <button class="pin-role-btn" data-role="conserje" onclick="selRole(this)"><span class="role-icon">🔑</span>Conserje</button>
+    <button class="pin-role-btn" data-role="mayordomo" onclick="selRole(this)"><span class="role-icon">🏠</span>Mayordomo</button>
+    <button class="pin-role-btn" data-role="admin" onclick="selRole(this)"><span class="role-icon">📊</span>Administración</button>
+    <button class="pin-role-btn" data-role="comite" onclick="selRole(this)"><span class="role-icon">👥</span>Comité</button>
+    <button class="pin-role-btn" data-role="residente" onclick="selRole(this)" style="grid-column:span 2;"><span class="role-icon">🏡</span>Soy Residente</button>
+  </div>
+
+  <!-- campos extra para residente -->
+  <div id="pinResFields">
+    <span id="pinResLabel">N° de Departamento</span>
+    <input type="text" id="pinResDepto" placeholder="Ej: 301" autocapitalize="characters" autocomplete="off">
+  </div>
+
+  <div class="pin-dots" id="pinDots">
+    <div class="pin-dot" id="pd0"></div><div class="pin-dot" id="pd1"></div>
+    <div class="pin-dot" id="pd2"></div><div class="pin-dot" id="pd3"></div>
+  </div>
+  <div class="pin-error" id="pinError"></div>
+
+  <div class="pin-keypad">
+    <button class="pin-key" onclick="pinKey('1')">1</button>
+    <button class="pin-key" onclick="pinKey('2')">2</button>
+    <button class="pin-key" onclick="pinKey('3')">3</button>
+    <button class="pin-key" onclick="pinKey('4')">4</button>
+    <button class="pin-key" onclick="pinKey('5')">5</button>
+    <button class="pin-key" onclick="pinKey('6')">6</button>
+    <button class="pin-key" onclick="pinKey('7')">7</button>
+    <button class="pin-key" onclick="pinKey('8')">8</button>
+    <button class="pin-key" onclick="pinKey('9')">9</button>
+    <button class="pin-key del" onclick="pinDel()">⌫</button>
+    <button class="pin-key" onclick="pinKey('0')">0</button>
+    <button class="pin-key enter" id="pinEnterBtn" onclick="pinSubmit()">✓</button>
+  </div>
+</div>
+
+<!-- ════════════ MAIN APP ════════════ -->
+<div id="app" style="display:none">
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="topbar-logo">M<span>360</span></div>
+      <div class="role-chip" id="roleChip"></div>
+      <div style="font-size:0.68rem;color:var(--muted)" id="userNameChip"></div>
+    </div>
+    <div class="topbar-right">
+      <div class="sync-dot on" id="syncDot">🟢</div>
+      <button class="btn-logout" onclick="logout()">Salir</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <div class="screens">
+
+    <!-- HOME (staff) -->
+    <div class="screen active" id="screen-home">
+      <div class="screen-inner">
+        <div class="sec-h">Panel</div>
+        <div class="period-row" style="margin-bottom: 12px;">
+          <input type="month" id="homePer" onchange="renderHome()">
+        </div>
+        <div class="stats-row">
+          <div class="stat-box" style="border-top:3px solid var(--accent)"><div class="stat-label">Ingresadas</div><div class="stat-val" id="statIng">0</div><div class="stat-sub">lecturas</div></div>
+          <div class="stat-box" style="border-top:3px solid var(--heat)"><div class="stat-label">Pendientes</div><div class="stat-val" id="statPend">—</div><div class="stat-sub">deptos</div></div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span class="dot dot-a"></span>Progreso del período</div>
+          <div class="prog-wrap"><div class="prog-bar" id="progBar" style="width:0%"></div></div>
+          <div class="prog-labels"><span id="progLbl">0 de —</span><span id="progPct">0%</span></div>
+        </div>
+        <div id="homePendingSync" style="display:none"><div class="alert-banner info">⚡ <div><strong id="pendingCount">0</strong> lecturas offline pendientes de sync</div></div></div>
+        <div id="homeAnomalias"></div>
+        <div class="empty" id="homeEmpty"><div class="empty-icon">📋</div><div class="empty-title">Sin lecturas</div><div class="empty-sub">Ingresa la primera lectura del período</div></div>
+        <div id="homeList" style="display:none"></div>
+      </div>
+    </div>
+
+    <!-- CAPTURA -->
+    <div class="screen" id="screen-captura">
+      <div class="screen-inner">
+        <div class="sec-h">Nueva Lectura</div>
+        <div class="sec-sub">Ingresa los valores del medidor</div>
+        <div class="card">
+          <div class="card-title"><span class="dot dot-a"></span>Identificación</div>
+          <div class="field"><label class="field-label">Período</label><input type="month" id="capPeriodo" value="2026-05"></div>
+          <div class="field"><label class="field-label">Departamento</label><select id="capDepto"><option value="">— Seleccionar —</option></select></div>
+          <div id="capResInfo" style="display:none;font-size:0.75rem;color:var(--muted);margin-top:-6px;padding:8px 12px;background:var(--card2);border-radius:8px;"></div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span class="dot dot-w"></span>Agua (m³)</div>
+          <div class="reading-pair">
+            <div class="field" style="margin-bottom:0"><label class="field-label">Anterior</label><input type="number" id="capAA" placeholder="0.0" inputmode="decimal" step="0.1" min="0"></div>
+            <div class="field" style="margin-bottom:0"><label class="field-label">Actual</label><input type="number" id="capAC" placeholder="0.0" inputmode="decimal" step="0.1" min="0" oninput="onInput()"></div>
+          </div>
+          <div class="field-err" id="errA">⚠ Lectura actual menor a la anterior</div>
+          <div style="margin-top:9px;font-size:0.8rem;color:var(--muted)">Consumo: <strong id="pA" style="color:var(--water)">—</strong></div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span class="dot dot-g"></span>Gas (m³)</div>
+          <div class="reading-pair">
+            <div class="field" style="margin-bottom:0"><label class="field-label">Anterior</label><input type="number" id="capGA" placeholder="0.0" inputmode="decimal" step="0.1" min="0"></div>
+            <div class="field" style="margin-bottom:0"><label class="field-label">Actual</label><input type="number" id="capGC" placeholder="0.0" inputmode="decimal" step="0.1" min="0" oninput="onInput()"></div>
+          </div>
+          <div class="field-err" id="errG">⚠ Lectura actual menor a la anterior</div>
+          <div style="margin-top:9px;font-size:0.8rem;color:var(--muted)">Consumo: <strong id="pG" style="color:var(--gas)">—</strong></div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span class="dot dot-h"></span>Calefacción (kcal)</div>
+          <div class="reading-pair">
+            <div class="field" style="margin-bottom:0"><label class="field-label">Anterior</label><input type="number" id="capCA" placeholder="0" inputmode="numeric" min="0"></div>
+            <div class="field" style="margin-bottom:0"><label class="field-label">Actual</label><input type="number" id="capCC" placeholder="0" inputmode="numeric" min="0" oninput="onInput()"></div>
+          </div>
+          <div class="field-err" id="errC">⚠ Lectura actual menor a la anterior</div>
+          <div style="margin-top:9px;font-size:0.8rem;color:var(--muted)">Consumo: <strong id="pC" style="color:var(--heat)">—</strong></div>
+        </div>
+        <div class="total-preview">
+          <div><div class="total-label">Total estimado</div><div class="total-value" id="capTotal">$ 0</div></div>
+          <div style="font-size:0.7rem;color:var(--muted);text-align:right" id="capSyncNote">Guardado local</div>
+        </div>
+        <button class="btn btn-primary btn-icon" onclick="guardar()">💾 Guardar Lectura</button>
+        <div style="height:10px"></div>
+        <button class="btn btn-secondary" onclick="limpiar()">Limpiar campos</button>
+      </div>
+    </div>
+
+    <!-- HISTORIAL (staff) -->
+    <div class="screen" id="screen-historial">
+      <div class="screen-inner">
+        <div class="sec-h">Historial</div>
+        <div class="period-row">
+          <input type="month" id="histPer" value="2026-05" onchange="renderHistorial()">
+          <button class="btn btn-secondary btn-sm" onclick="exportCSV()">⬇ CSV</button>
+        </div>
+        <div id="histList"></div>
+      </div>
+    </div>
+
+    <!-- REPORTE (staff) -->
+    <div class="screen" id="screen-reporte">
+      <div class="screen-inner">
+        <div class="sec-h">Reporte de Cobro</div>
+        <div class="period-row">
+          <input type="month" id="repPer" value="2026-05" onchange="renderReporte()">
+        </div>
+        <div id="repSummary" style="display:none" class="card">
+          <div style="font-size:0.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;">Total comunidad</div>
+          <div id="repTotal" style="font-size:1.8rem;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums;"></div>
+          <div id="repMeta" style="font-size:0.75rem;color:var(--muted);margin-top:4px;"></div>
+        </div>
+        <div id="repList"></div>
+      </div>
+    </div>
+
+    <!-- ═══ RESIDENTE: MI BOLETA ═══ -->
+    <div class="screen" id="screen-miboleta">
+      <div class="screen-inner">
+        <div class="res-welcome">
+          <div class="res-welcome-depto" id="resWelcomeDepto">—</div>
+          <div class="res-welcome-sub" id="resWelcomeName">Bienvenido</div>
+        </div>
+
+        <div class="period-row">
+          <input type="month" id="resPer" value="2026-05" onchange="renderBoletaResidente()">
+        </div>
+
+        <div id="boletaContent"></div>
+      </div>
+    </div>
+
+    <!-- ═══ RESIDENTE: HISTORIAL ═══ -->
+    <div class="screen" id="screen-reshistorial">
+      <div class="screen-inner">
+        <div class="sec-h">Mis Boletas</div>
+        <div class="sec-sub">Historial de gastos comunes</div>
+        <div id="resHistList"></div>
+      </div>
+    </div>
+
+    <!-- ═══ RESIDENTE: MI CUENTA ═══ -->
+    <div class="screen" id="screen-micuenta">
+      <div class="screen-inner">
+        <div class="sec-h">Mi Cuenta</div>
+        <div class="sec-sub">Departamento <strong id="mcDeptoLabel">—</strong></div>
+
+        <div class="pin-change-wrap">
+          <div class="card-title"><span style="font-size:1rem;">🔒</span> Cambiar PIN</div>
+          <div class="field"><label class="field-label">PIN actual</label><input type="password" id="pinActual" placeholder="••••" maxlength="4" inputmode="numeric"></div>
+          <div class="field"><label class="field-label">Nuevo PIN (4 dígitos)</label><input type="password" id="pinNuevo" placeholder="••••" maxlength="4" inputmode="numeric"></div>
+          <div class="field"><label class="field-label">Confirmar PIN</label><input type="password" id="pinConfirm" placeholder="••••" maxlength="4" inputmode="numeric"></div>
+          <button class="btn btn-primary" onclick="cambiarPin()" style="margin-top:4px;">Actualizar PIN</button>
+        </div>
+
+        <div class="card" style="margin-top:4px;">
+          <div class="card-title"><span style="font-size:1rem;">📋</span> Mis datos</div>
+          <div style="font-size:0.82rem;color:var(--muted);line-height:2;">
+            <div>Departamento: <strong id="mcDepto2" style="color:var(--text)">—</strong></div>
+            <div id="mcEmail" style="display:none">Email: <strong style="color:var(--text)"></strong></div>
+            <div id="mcTel" style="display:none">WhatsApp: <strong style="color:var(--text)"></strong></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONFIG (staff) -->
+    <div class="screen" id="screen-config">
+      <div class="screen-inner">
+        <div class="sec-h">Configuración</div>
+        <div class="sec-sub">Solo administración y comité</div>
+        <div style="display:flex;gap:6px;margin-bottom:18px;overflow-x:auto;padding-bottom:2px;">
+          <button class="btn btn-sm btn-primary" id="cfgTab-tarifas" onclick="cfgTab('tarifas')">Tarifas</button>
+          <button class="btn btn-sm btn-secondary" id="cfgTab-residentes" onclick="cfgTab('residentes')">Residentes</button>
+          <button class="btn btn-sm btn-secondary" id="cfgTab-usuarios" onclick="cfgTab('usuarios')">Usuarios</button>
+          <button class="btn btn-sm btn-secondary" id="cfgTab-supabase" onclick="cfgTab('supabase')">Supabase</button>
+        </div>
+        <!-- TARIFAS -->
+        <div id="cfgPanel-tarifas">
+          <div class="setting-group">
+            <div class="setting-group-title"><span class="dot dot-w"></span>Agua</div>
+            <div class="setting-row"><div><div class="setting-row-label">Precio por m³</div></div><input type="number" id="tAP" value="850" inputmode="numeric" onchange="saveCfg()"></div>
+            <div class="setting-row"><div><div class="setting-row-label">Cargo fijo mensual</div></div><input type="number" id="tAF" value="1200" inputmode="numeric" onchange="saveCfg()"></div>
+            <div class="setting-row"><div><div class="setting-row-label">Alerta anómalo (m³)</div></div><input type="number" id="tAA" value="15" inputmode="numeric" onchange="saveCfg()"></div>
+          </div>
+          <div class="setting-group">
+            <div class="setting-group-title"><span class="dot dot-g"></span>Gas</div>
+            <div class="setting-row"><div><div class="setting-row-label">Precio por m³</div></div><input type="number" id="tGP" value="620" inputmode="numeric" onchange="saveCfg()"></div>
+            <div class="setting-row"><div><div class="setting-row-label">Cargo fijo mensual</div></div><input type="number" id="tGF" value="900" inputmode="numeric" onchange="saveCfg()"></div>
+            <div class="setting-row"><div><div class="setting-row-label">Alerta anómalo (m³)</div></div><input type="number" id="tGA" value="20" inputmode="numeric" onchange="saveCfg()"></div>
+          </div>
+          <div class="setting-group">
+            <div class="setting-group-title"><span class="dot dot-h"></span>Calefacción</div>
+            <div class="setting-row"><div><div class="setting-row-label">Precio por Mcal</div></div><input type="number" id="tCP" value="180" inputmode="numeric" onchange="saveCfg()"></div>
+            <div class="setting-row"><div><div class="setting-row-label">Cargo fijo mensual</div></div><input type="number" id="tCF" value="2500" inputmode="numeric" onchange="saveCfg()"></div>
+            <div class="setting-row"><div><div class="setting-row-label">Alerta anómalo (kcal)</div></div><input type="number" id="tCA" value="5000" inputmode="numeric" onchange="saveCfg()"></div>
+          </div>
+          <div class="setting-group">
+            <div class="setting-group-title"><span class="dot dot-a"></span>Comunidad</div>
+            <div class="setting-row"><div><div class="setting-row-label">Total departamentos</div></div><input type="number" id="tTOT" value="120" inputmode="numeric" onchange="saveCfg()"></div>
+          </div>
+        </div>
+        <!-- RESIDENTES -->
+        <div id="cfgPanel-residentes" style="display:none">
+          <div class="alert-banner info" style="margin-bottom:12px;">ℹ️ <div>El PIN inicial de cada residente son los últimos 4 dígitos de su teléfono. Si no hay teléfono, se usa <strong>1234</strong>. El residente puede cambiarlo desde Mi Cuenta.</div></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <div style="font-size:0.8rem;color:var(--muted);">Contacto y acceso por unidad</div>
+            <button class="btn btn-primary btn-sm" onclick="addResidente()">+ Agregar</button>
+          </div>
+          <div id="resList"></div>
+        </div>
+        <!-- USUARIOS STAFF -->
+        <div id="cfgPanel-usuarios" style="display:none">
+          <div class="alert-banner info" style="margin-bottom:12px;">ℹ️ <div>PINs por defecto: <strong>1111</strong></div></div>
+          <div id="usersList"></div>
+          <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
+            <div style="font-size:0.75rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:10px;">Agregar usuario staff</div>
+            <div class="field"><label class="field-label">Nombre</label><input type="text" id="newUserName" placeholder="Ej: Juan Pérez"></div>
+            <div class="field"><label class="field-label">Rol</label>
+              <select id="newUserRole"><option value="conserje">Conserje</option><option value="mayordomo">Mayordomo</option><option value="admin">Administración</option><option value="comite">Comité</option></select>
+            </div>
+            <div class="field"><label class="field-label">PIN (4 dígitos)</label><input type="password" id="newUserPin" placeholder="••••" maxlength="4" inputmode="numeric"></div>
+            <button class="btn btn-primary btn-sm" onclick="addUser()" style="width:100%">Agregar</button>
+          </div>
+        </div>
+        <!-- SUPABASE -->
+        <div id="cfgPanel-supabase" style="display:none">
+          <div class="field"><label class="field-label">URL del proyecto</label><input type="text" id="supaUrl" placeholder="https://xxx.supabase.co" onchange="saveCfg()"></div>
+          <div class="field"><label class="field-label">Anon Key</label><input type="text" id="supaKey" placeholder="eyJ..." onchange="saveCfg()"></div>
+          <button class="btn btn-secondary" onclick="testSupa()" style="margin-bottom:10px;">Probar conexión</button>
+          <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;font-size:0.78rem;color:var(--muted);margin-bottom:10px;">
+            <strong style="color:var(--text);display:block;margin-bottom:6px;">📱 Instalar como app</strong>
+            Android: Chrome → ··· → Añadir a pantalla de inicio<br>
+            iPhone: Safari → Compartir → Añadir a pantalla de inicio
+          </div>
+        </div>
+        <div style="margin-top:10px;padding:12px;background:var(--accent-dim);border:1px solid rgba(74,240,160,0.2);border-radius:12px;font-size:0.78rem;color:var(--accent);">✅ Cambios guardados automáticamente</div>
+      </div>
+    </div>
+
+  </div><!-- /screens -->
+
+  <!-- BOTTOM NAV -->
+  <div class="bottomnav" id="bottomnav">
+    <!-- staff nav -->
+    <button class="nav-item active hidden-nav" id="nav-home" onclick="goTo('home')"><span class="nav-icon">🏠</span><span>Inicio</span></button>
+    <button class="nav-item hidden-nav" id="nav-captura" onclick="goTo('captura')"><span class="nav-icon">＋</span><span>Capturar</span><span class="nav-badge" id="badgePending"></span></button>
+    <button class="nav-item hidden-nav" id="nav-historial" onclick="goTo('historial')"><span class="nav-icon">📋</span><span>Historial</span></button>
+    <button class="nav-item hidden-nav" id="nav-reporte" onclick="goTo('reporte')"><span class="nav-icon">💸</span><span>Reporte</span></button>
+    <button class="nav-item hidden-nav" id="nav-config" onclick="goTo('config')"><span class="nav-icon">⚙️</span><span>Config</span></button>
+    <!-- residente nav -->
+    <button class="nav-item hidden-nav" id="nav-miboleta" onclick="goTo('miboleta')"><span class="nav-icon">🧾</span><span>Mi Boleta</span></button>
+    <button class="nav-item hidden-nav" id="nav-reshistorial" onclick="goTo('reshistorial')"><span class="nav-icon">📂</span><span>Historial</span></button>
+    <button class="nav-item hidden-nav" id="nav-micuenta" onclick="goTo('micuenta')"><span class="nav-icon">👤</span><span>Mi Cuenta</span></button>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════
+let cfg = JSON.parse(localStorage.getItem('m360_cfg3')||'null') || {
+  tAP:850,tAF:1200,tAA:15,tGP:620,tGF:900,tGA:20,tCP:180,tCF:2500,tCA:5000,tTOT:120,
+  supaUrl:'https://dwckouwzxbhauindbpvv.supabase.co',
+  supaKey:'sb_publishable_H9e0TsxmdyWFh0QUisy1ZQ_e781kVEv'
+};
+if(!cfg.supaUrl || cfg.supaUrl === ''){
+  cfg.supaUrl='https://dwckouwzxbhauindbpvv.supabase.co';
+  cfg.supaKey='sb_publishable_H9e0TsxmdyWFh0QUisy1ZQ_e781kVEv';
+  localStorage.setItem('m360_cfg3',JSON.stringify(cfg));
+}
+let lecturas   = JSON.parse(localStorage.getItem('m360_lec3')||'[]');
+let residentes = JSON.parse(localStorage.getItem('m360_res3')||'null') || [
+  {depto:'101',nombre:'Juan Pérez',email:'juan.perez@email.com',tel:'+56911112222',pin:null},
+  {depto:'102',nombre:'María Silva',email:'maria.silva@email.com',tel:'+56933334444',pin:null},
+  {depto:'201',nombre:'Carlos Plaza',email:'carlos.plaza@email.com',tel:'+56955556666',pin:null},
+  {depto:'202',nombre:'Ana María',email:'ana.maria@email.com',tel:'+56977778888',pin:null}
+];
+let usuarios   = JSON.parse(localStorage.getItem('m360_usr3')||'null') || [
+  {id:1,name:'Conserje Principal',role:'conserje',pin:'1111'},
+  {id:2,name:'Mayordomo',role:'mayordomo',pin:'1111'},
+  {id:3,name:'Administración',role:'admin',pin:'1111'},
+  {id:4,name:'Comité',role:'comite',pin:'1111'}
+];
+let currentUser = null;
+let isOnline = navigator.onLine;
+
+// ROLES
+const ROLES = {
+  conserje: { label:'Conserje', cls:'role-conserje', nav:['home','captura'] },
+  mayordomo:{ label:'Mayordomo', cls:'role-mayordomo', nav:['home','captura'] },
+  admin:    { label:'Administración', cls:'role-admin', nav:['home','captura','historial','reporte','config'], canEdit:true, canReport:true },
+  comite:   { label:'Comité', cls:'role-comite', nav:['home','captura','historial','reporte','config'], canEdit:true, canReport:true },
+  residente:{ label:'Residente', cls:'role-residente', nav:['miboleta','reshistorial','micuenta'] }
+};
+
+// ═══════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════
+const $=id=>document.getElementById(id);
+const v=id=>$(id)?$(id).value:'';
+const set=(id,val)=>{if($(id))$(id).value=val;};
+const defaultPeriod = (() => {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  return `${y}-${m}`;
+})();
+const n=x=>+x||0;
+const fmt=x=>Math.round(x).toLocaleString('es-CL');
+const MESES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+function perLabel(p){if(!p)return '';const[y,m]=p.split('-');return MESES[parseInt(m)-1]+' '+y;}
+
+function calcTotal(l){
+  return Math.round((l.aguaC||0)*cfg.tAP+cfg.tAF+(l.gasC||0)*cfg.tGP+cfg.tGF+((l.calC||0)/1000)*cfg.tCP+cfg.tCF);
+}
+function isAnomaly(l){return (l.aguaC||0)>cfg.tAA||(l.gasC||0)>cfg.tGA||(l.calC||0)>cfg.tCA;}
+function getRoleLabel(r){return {conserje:'Conserje',mayordomo:'Mayordomo',admin:'Administración',comite:'Comité',residente:'Residente'}[r]||r;}
+
+// ═══════════════════════════════════════
+// PIN SCREEN
+// ═══════════════════════════════════════
+let pinBuffer='', pinRole=null;
+
+function selRole(btn){
+  document.querySelectorAll('.pin-role-btn').forEach(b=>{b.classList.remove('sel');b.classList.remove('sel-res');});
+  pinRole=btn.dataset.role;
+  const isRes=pinRole==='residente';
+  btn.classList.add(isRes?'sel-res':'sel');
+  $('pinResFields').style.display=isRes?'block':'none';
+  $('pinSubtitle').textContent=isRes?'Ingresa tu departamento y PIN':'Ingresa tu PIN';
+  const enterBtn=$('pinEnterBtn');
+  enterBtn.className='pin-key enter'+(isRes?' enter-res':'');
+  // update dot color
+  pinBuffer=''; updateDots();
+  $('pinError').textContent='';
+}
+
+function pinKey(d){
+  if(!pinRole){$('pinError').textContent='Selecciona un rol primero';return;}
+  if(pinRole==='residente'&&!v('pinResDepto').trim()){$('pinError').textContent='Ingresa tu N° de departamento';return;}
+  if(pinBuffer.length<4){pinBuffer+=d;updateDots();}
+  if(pinBuffer.length===4)setTimeout(pinSubmit,80);
+}
+function pinDel(){pinBuffer=pinBuffer.slice(0,-1);updateDots();}
+function updateDots(){
+  const isRes=pinRole==='residente';
+  for(let i=0;i<4;i++){
+    const d=$('pd'+i);
+    d.classList.toggle('filled',!isRes&&i<pinBuffer.length);
+    d.classList.toggle('filled-res',isRes&&i<pinBuffer.length);
+  }
+}
+
+function pinSubmit(){
+  if(!pinRole){$('pinError').textContent='Selecciona un rol';return;}
+  if(pinBuffer.length<4){$('pinError').textContent='PIN de 4 dígitos';return;}
+
+  if(pinRole==='residente'){
+    const depto=v('pinResDepto').trim().toUpperCase();
+    if(!depto){$('pinError').textContent='Ingresa tu departamento';return;}
+    const res=residentes.find(r=>r.depto===depto);
+    if(!res){$('pinError').textContent='Departamento no encontrado';shakePin();return;}
+    // Derive default PIN from last 4 digits of phone, fallback 1234
+    const defaultPin=res.tel?res.tel.replace(/\D/g,'').slice(-4):'1234';
+    const storedPin=res.pin||defaultPin;
+    if(pinBuffer!==storedPin){$('pinError').textContent='PIN incorrecto';shakePin();return;}
+    currentUser={id:'res_'+depto,name:res.nombre||('Depto '+depto),role:'residente',depto,residente:res};
+  } else {
+    const user=usuarios.find(u=>u.role===pinRole&&u.pin===pinBuffer);
+    if(!user){$('pinError').textContent='PIN incorrecto';shakePin();return;}
+    currentUser=user;
+  }
+  $('pinScreen').style.display='none';
+  $('app').style.display='flex';
+  initApp();
+}
+
+function shakePin(){
+  $('pinDots').classList.add('shake');
+  setTimeout(()=>$('pinDots').classList.remove('shake'),350);
+  pinBuffer='';updateDots();
+}
+
+function logout(){
+  currentUser=null;pinBuffer='';pinRole=null;
+  document.querySelectorAll('.pin-role-btn').forEach(b=>{b.classList.remove('sel');b.classList.remove('sel-res');});
+  $('pinResFields').style.display='none';
+  $('pinResDepto').value='';
+  updateDots();$('pinError').textContent='';
+  $('app').style.display='none';$('pinScreen').style.display='flex';
+}
+
+// ═══════════════════════════════════════
+// APP INIT
+// ═══════════════════════════════════════
+function initApp(){
+  const role=ROLES[currentUser.role];
+  $('roleChip').textContent=role.label;
+  $('roleChip').className='role-chip '+role.cls;
+  $('userNameChip').textContent=currentUser.role==='residente'?'Depto '+currentUser.depto:currentUser.name;
+
+  // Show correct nav items
+  document.querySelectorAll('.nav-item').forEach(b=>b.classList.add('hidden-nav'));
+  role.nav.forEach(n=>{const el=$('nav-'+n);if(el)el.classList.remove('hidden-nav');});
+
+  updateOnlineStatus();
+  loadCfgFields();
+  buildDeptoSelect();
+
+  // Inicializar periodos por defecto en todos los inputs de meses
+  ['capPeriodo', 'histPer', 'repPer', 'resPer', 'homePer'].forEach(id => {
+    if ($(id)) $(id).value = defaultPeriod;
+  });
+
+  if(currentUser.role==='residente'){
+    // init residente views
+    $('resWelcomeDepto').textContent='Depto '+currentUser.depto;
+    $('resWelcomeName').textContent=currentUser.residente.nombre||'Bienvenido';
+    $('mcDeptoLabel').textContent=currentUser.depto;
+    $('mcDepto2').textContent=currentUser.depto;
+    const em=$('mcEmail'),tl=$('mcTel');
+    if(currentUser.residente.email){
+      em.style.display='block';
+      em.querySelector('strong').textContent=currentUser.residente.email;
+    } else {
+      em.style.display='none';
+    }
+    if(currentUser.residente.tel){
+      tl.style.display='block';
+      tl.querySelector('strong').textContent=currentUser.residente.tel;
+    } else {
+      tl.style.display='none';
+    }
+    goTo('miboleta');
+  } else {
+    goTo('home');
+    updatePendingBadge();
+  }
+}
+
+// ═══════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════
+function goTo(s){
+  const role=ROLES[currentUser.role];
+  if(!role.nav.includes(s)){toast('Sin permisos','err');return;}
+  document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(x=>x.classList.remove('active'));
+  $('screen-'+s).classList.add('active');
+  const nb=$('nav-'+s);if(nb)nb.classList.add('active');
+  if(s==='home')renderHome();
+  if(s==='historial')renderHistorial();
+  if(s==='reporte')renderReporte();
+  if(s==='config'){loadCfgFields();cfgTab('tarifas');}
+  if(s==='miboleta')renderBoletaResidente();
+  if(s==='reshistorial')renderResHistorial();
+}
+
+// ═══════════════════════════════════════
+// CONFIG
+// ═══════════════════════════════════════
+function saveCfg(){
+  cfg.tAP=n(v('tAP'));cfg.tAF=n(v('tAF'));cfg.tAA=n(v('tAA'));
+  cfg.tGP=n(v('tGP'));cfg.tGF=n(v('tGF'));cfg.tGA=n(v('tGA'));
+  cfg.tCP=n(v('tCP'));cfg.tCF=n(v('tCF'));cfg.tCA=n(v('tCA'));
+  cfg.tTOT=n(v('tTOT'));cfg.supaUrl=v('supaUrl');cfg.supaKey=v('supaKey');
+  localStorage.setItem('m360_cfg3',JSON.stringify(cfg));
+}
+function loadCfgFields(){
+  ['tAP','tAF','tAA','tGP','tGF','tGA','tCP','tCF','tCA','tTOT','supaUrl','supaKey'].forEach(k=>set(k,cfg[k]||''));
+}
+function cfgTab(tab){
+  ['tarifas','residentes','usuarios','supabase'].forEach(t=>{
+    $('cfgPanel-'+t).style.display=t===tab?'block':'none';
+    $('cfgTab-'+t).className='btn btn-sm '+(t===tab?'btn-primary':'btn-secondary');
+  });
+  if(tab==='residentes')renderResList();
+  if(tab==='usuarios')renderUsersList();
+}
+
+// ═══════════════════════════════════════
+// RESIDENTES CONFIG
+// ═══════════════════════════════════════
+function buildDeptoSelect(){
+  const sel=$('capDepto');if(!sel)return;
+  const cur=sel.value;
+  sel.innerHTML='<option value="">— Seleccionar —</option>';
+  const deptos=new Set([...residentes.map(r=>r.depto),...lecturas.map(l=>l.depto)]);
+  [...deptos].sort().forEach(d=>{const o=document.createElement('option');o.value=d;o.textContent=d;sel.appendChild(o);});
+  if(cur)sel.value=cur;
+  sel.onchange=()=>{
+    const d=v('capDepto');
+    const res=residentes.find(r=>r.depto===d);
+    const box=$('capResInfo');
+    if(res&&(res.email||res.tel)){box.style.display='block';box.textContent=(res.nombre||d)+(res.email?' · '+res.email:'')+(res.tel?' · '+res.tel:'');}
+    else box.style.display='none';
+  };
+}
+function renderResList(){
+  const el=$('resList');if(!el)return;
+  if(!residentes.length){el.innerHTML='<div class="empty"><div class="empty-icon">🏠</div><div class="empty-title">Sin residentes</div><div class="empty-sub">Agrega departamentos y sus contactos</div></div>';return;}
+  el.innerHTML=residentes.map((r,i)=>{
+    const defaultPin=r.tel?r.tel.replace(/\D/g,'').slice(-4):'1234';
+    const pinActual=r.pin||defaultPin;
+    return `<div class="res-item">
+      <div class="res-depto">
+        <span>Depto ${r.depto}${r.nombre?' · '+r.nombre:''}</span>
+        <button onclick="removeResidente(${i})" style="background:transparent;border:none;color:var(--danger);font-size:0.8rem;cursor:pointer;">✕</button>
+      </div>
+      <div class="res-fields">
+        <div class="res-field"><label>Nombre</label><input type="text" value="${r.nombre||''}" placeholder="Residente" onchange="updateRes(${i},'nombre',this.value)"></div>
+        <div class="res-field"><label>PIN actual</label><input type="text" value="${pinActual}" readonly style="color:var(--muted);"></div>
+        <div class="res-field"><label>Email</label><input type="email" value="${r.email||''}" placeholder="email@..." onchange="updateRes(${i},'email',this.value)"></div>
+        <div class="res-field"><label>WhatsApp</label><input type="tel" value="${r.tel||''}" placeholder="+56912345678" onchange="updateRes(${i},'tel',this.value)"></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+function addResidente(){
+  const depto=prompt('Número de departamento:');
+  if(!depto||!depto.trim())return;
+  const d=depto.trim().toUpperCase();
+  if(residentes.find(r=>r.depto===d)){toast('Ya existe','warn');return;}
+  residentes.push({depto:d,nombre:'',email:'',tel:'',pin:null});
+  localStorage.setItem('m360_res3',JSON.stringify(residentes));
+  buildDeptoSelect();renderResList();toast('Depto '+d+' agregado');
+}
+function updateRes(i,field,val){
+  residentes[i][field]=val;
+  localStorage.setItem('m360_res3',JSON.stringify(residentes));
+}
+function removeResidente(i){
+  if(!confirm('¿Eliminar depto '+residentes[i].depto+'?'))return;
+  residentes.splice(i,1);
+  localStorage.setItem('m360_res3',JSON.stringify(residentes));
+  renderResList();buildDeptoSelect();
+}
+
+// ═══════════════════════════════════════
+// CAMBIAR PIN (residente)
+// ═══════════════════════════════════════
+function cambiarPin(){
+  const depto=currentUser.depto;
+  const idx=residentes.findIndex(r=>r.depto===depto);
+  if(idx===-1){toast('Error: depto no encontrado','err');return;}
+  const res=residentes[idx];
+  const defaultPin=res.tel?res.tel.replace(/\D/g,'').slice(-4):'1234';
+  const stored=res.pin||defaultPin;
+  const actual=v('pinActual');
+  const nuevo=v('pinNuevo');
+  const confirm=v('pinConfirm');
+  if(actual!==stored){toast('PIN actual incorrecto','err');return;}
+  if(!/^\d{4}$/.test(nuevo)){toast('El nuevo PIN debe ser 4 dígitos','err');return;}
+  if(nuevo!==confirm){toast('Los PINs no coinciden','err');return;}
+  residentes[idx].pin=nuevo;
+  localStorage.setItem('m360_res3',JSON.stringify(residentes));
+  // update currentUser
+  currentUser.residente=residentes[idx];
+  set('pinActual','');set('pinNuevo','');set('pinConfirm','');
+  toast('✅ PIN actualizado correctamente');
+}
+
+// ═══════════════════════════════════════
+// USUARIOS STAFF
+// ═══════════════════════════════════════
+function renderUsersList(){
+  const el=$('usersList');if(!el)return;
+  const colors={conserje:'var(--blue)',mayordomo:'var(--heat)',admin:'var(--accent)',comite:'var(--gas)'};
+  el.innerHTML=usuarios.map(u=>`
+    <div class="user-item">
+      <div><div class="user-name">${u.name}</div><div style="font-size:0.7rem;color:var(--muted);margin-top:2px;">${getRoleLabel(u.role)} · PIN: ${'•'.repeat(u.pin.length)}</div></div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span style="font-size:0.7rem;font-weight:700;padding:3px 9px;border-radius:8px;background:rgba(255,255,255,0.05);color:${colors[u.role]||'var(--muted)'};">${getRoleLabel(u.role)}</span>
+        ${u.id>4?`<button class="btn-del-user" onclick="delUser(${u.id})">✕</button>`:''}
+      </div>
+    </div>`).join('');
+}
+function addUser(){
+  const name=v('newUserName').trim(),role=v('newUserRole'),pin=v('newUserPin').trim();
+  if(!name){toast('Ingresa un nombre','err');return;}
+  if(!/^\d{4}$/.test(pin)){toast('PIN de 4 dígitos','err');return;}
+  usuarios.push({id:Date.now(),name,role,pin});
+  localStorage.setItem('m360_usr3',JSON.stringify(usuarios));
+  set('newUserName','');set('newUserPin','');
+  renderUsersList();toast('Usuario agregado');
+}
+function delUser(id){
+  if(!confirm('¿Eliminar?'))return;
+  usuarios=usuarios.filter(u=>u.id!==id);
+  localStorage.setItem('m360_usr3',JSON.stringify(usuarios));
+  renderUsersList();
+}
+
+// ═══════════════════════════════════════
+// ONLINE / OFFLINE
+// ═══════════════════════════════════════
+function updateOnlineStatus(){
+  isOnline=navigator.onLine;
+  const d=$('syncDot');if(!d)return;
+  d.className='sync-dot '+(isOnline?'on':'off');
+  d.textContent=isOnline?'🟢':'🟡';
+  set('capSyncNote',isOnline?'☁️ Sync al guardar':'⚡ Guardado local');
+}
+window.addEventListener('online',()=>{updateOnlineStatus();toast('Conexión restaurada','ok');attemptSync();});
+window.addEventListener('offline',()=>{updateOnlineStatus();toast('Sin conexión — modo offline','warn');});
+
+// ═══════════════════════════════════════
+// CAPTURA
+// ═══════════════════════════════════════
+function onInput(){
+  const aa=n(v('capAA')),ac=n(v('capAC')),ga=n(v('capGA')),gc=n(v('capGC')),ca=n(v('capCA')),cc=n(v('capCC'));
+  const aW=Math.max(0,ac-aa),aG=Math.max(0,gc-ga),aC=Math.max(0,cc-ca);
+  $('pA').textContent=v('capAC')?aW.toFixed(1)+' m³':'—';
+  $('pG').textContent=v('capGC')?aG.toFixed(1)+' m³':'—';
+  $('pC').textContent=v('capCC')?aC.toLocaleString()+' kcal':'—';
+  $('capTotal').textContent='$ '+fmt(aW*cfg.tAP+cfg.tAF+aG*cfg.tGP+cfg.tGF+(aC/1000)*cfg.tCP+cfg.tCF);
+  const chk=(antId,actEl,errId)=>{const ant=n(v(antId)),act=n(actEl.value);if(v(antId)&&act<ant){$(errId).classList.add('show');actEl.classList.add('err');}else{$(errId).classList.remove('show');actEl.classList.remove('err');}};
+  chk('capAA',$('capAC'),'errA');chk('capGA',$('capGC'),'errG');chk('capCA',$('capCC'),'errC');
+}
+function limpiar(){
+  ['capDepto','capAA','capAC','capGA','capGC','capCA','capCC'].forEach(id=>set(id,''));
+  $('capTotal').textContent='$ 0';['pA','pG','pC'].forEach(id=>$(id).textContent='—');
+  ['errA','errG','errC'].forEach(id=>$(id).classList.remove('show'));
+  $('capResInfo').style.display='none';
+}
+function guardar(){
+  const depto=v('capDepto'),periodo=v('capPeriodo');
+  if(!depto){toast('Selecciona un departamento','err');return;}
+  const aa=n(v('capAA')),ac=n(v('capAC')),ga=n(v('capGA')),gc=n(v('capGC')),ca=n(v('capCA')),cc=n(v('capCC'));
+  if(ac<aa||gc<ga||cc<ca){toast('Lectura actual menor a la anterior','err');return;}
+  const existing=lecturas.find(l=>l.depto===depto&&l.periodo===periodo);
+  if(existing&&!ROLES[currentUser.role].canEdit){toast('Sin permisos para editar','err');return;}
+  const entry={id:Date.now(),periodo,depto,aguaAnt:aa,aguaAct:ac,aguaC:ac-aa,gasAnt:ga,gasAct:gc,gasC:gc-ga,calAnt:ca,calAct:cc,calC:cc-ca,fecha:new Date().toLocaleDateString('es-CL'),ingresadoPor:currentUser.name,rolUsuario:currentUser.role,synced:false};
+  entry.total=calcTotal(entry);
+  lecturas=lecturas.filter(l=>!(l.depto===depto&&l.periodo===periodo));
+  lecturas.push(entry);
+  localStorage.setItem('m360_lec3',JSON.stringify(lecturas));
+  limpiar();toast('✅ Lectura guardada'+(isOnline?'':' (offline)'));
+  updatePendingBadge();if(isOnline)attemptSync();renderHome();
+}
+
+// ═══════════════════════════════════════
+// HOME
+// ═══════════════════════════════════════
+function renderHome(){
+  const per=v('homePer') || defaultPeriod;
+  const dp=lecturas.filter(l=>l.periodo===per);
+  const ing=dp.length,tot=cfg.tTOT,pend=Math.max(0,tot-ing),pct=tot>0?Math.round(ing/tot*100):0;
+  set('statIng',ing);set('statPend',pend);
+  $('progBar').style.width=pct+'%';
+  set('progLbl',ing+' de '+tot);set('progPct',pct+'%');
+  $('homeAnomalias').innerHTML=dp.filter(isAnomaly).map(a=>`<div class="alert-banner warn">⚠ <div><strong>Depto ${a.depto}</strong>: consumo anómalo${a.aguaC>cfg.tAA?' · Agua '+a.aguaC.toFixed(1):''}${a.gasC>cfg.tGA?' · Gas '+a.gasC.toFixed(1):''}${a.calC>cfg.tCA?' · Calef '+a.calC.toLocaleString():''}</div></div>`).join('');
+  const ps=$('homePendingSync');const pending=lecturas.filter(l=>!l.synced);
+  if(ps){if(pending.length){ps.style.display='block';set('pendingCount',pending.length);}else ps.style.display='none';}
+  if(!dp.length){$('homeEmpty').style.display='block';$('homeList').style.display='none';return;}
+  $('homeEmpty').style.display='none';$('homeList').style.display='block';
+  $('homeList').innerHTML=dp.sort((a,b)=>a.depto.localeCompare(b.depto)).map(l=>`
+    <div class="list-item"><div class="li-row">
+      <div><div class="li-depto">Depto ${l.depto}</div><div class="li-sub">💧${l.aguaC.toFixed(1)} 🔥${l.gasC.toFixed(1)} 🌡${l.calC.toLocaleString()} · ${l.fecha}</div><div class="li-sub" style="color:var(--gas)">👤 ${l.ingresadoPor||'—'}</div></div>
+      <div style="text-align:right"><div class="li-amount">$${fmt(l.total)}</div><div style="font-size:0.7rem;margin-top:2px;">${isAnomaly(l)?'<span class="badge badge-warn">⚠</span> ':''}${!l.synced?'<span class="badge badge-off">offline</span>':'<span class="badge badge-ok">☁✓</span>'}</div></div>
+    </div></div>`).join('');
+}
+function updatePendingBadge(){
+  const p=lecturas.filter(l=>!l.synced).length;
+  const b=$('badgePending');if(!b)return;
+  if(p>0){b.textContent=p;b.classList.add('show');}else b.classList.remove('show');
+}
+
+// ═══════════════════════════════════════
+// HISTORIAL (staff)
+// ═══════════════════════════════════════
+function renderHistorial(){
+  const p=v('histPer'),canEdit=ROLES[currentUser.role].canEdit;
+  const data=lecturas.filter(l=>l.periodo===p).sort((a,b)=>a.depto.localeCompare(b.depto));
+  if(!data.length){$('histList').innerHTML='<div class="empty"><div class="empty-icon">📂</div><div class="empty-title">Sin registros</div></div>';return;}
+  $('histList').innerHTML=data.map(l=>`
+    <div class="list-item" style="flex-direction:column;gap:8px;">
+      <div class="li-row">
+        <div><div class="li-depto">Depto ${l.depto}</div><div class="li-sub">${l.fecha} · 👤 ${l.ingresadoPor||'—'}</div></div>
+        <div style="display:flex;align-items:center;gap:7px;">
+          <span style="font-weight:700;color:var(--accent);">$${fmt(l.total)}</span>
+          ${canEdit?`<button onclick="eliminar(${l.id})" style="background:rgba(255,77,106,0.08);border:1px solid rgba(255,77,106,0.25);color:var(--danger);border-radius:8px;padding:5px 10px;font-size:0.75rem;cursor:pointer;">✕</button>`:''}
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;font-size:0.73rem;">
+        <span style="color:var(--water)">💧 ${l.aguaC.toFixed(1)}m³</span>
+        <span style="color:var(--gas)">🔥 ${l.gasC.toFixed(1)}m³</span>
+        <span style="color:var(--heat)">🌡 ${l.calC.toLocaleString()}kcal</span>
+        ${isAnomaly(l)?'<span class="badge badge-warn">⚠</span>':''}
+        ${!l.synced?'<span class="badge badge-off">offline</span>':'<span class="badge badge-ok">☁✓</span>'}
+      </div>
+    </div>`).join('');
+}
+function eliminar(id){
+  if(!confirm('¿Eliminar?'))return;
+  lecturas=lecturas.filter(l=>l.id!==id);
+  localStorage.setItem('m360_lec3',JSON.stringify(lecturas));
+  renderHistorial();renderHome();updatePendingBadge();toast('Lectura eliminada');
+}
+function exportCSV(){
+  const p=v('histPer');const data=lecturas.filter(l=>l.periodo===p);
+  if(!data.length){toast('Sin datos','warn');return;}
+  const h='Período,Depto,AguaAnt,AguaAct,AguaC,GasAnt,GasAct,GasC,CalAnt,CalAct,CalC,Total,Fecha,IngresadoPor,Rol';
+  const rows=data.map(l=>[l.periodo,l.depto,l.aguaAnt,l.aguaAct,l.aguaC.toFixed(2),l.gasAnt,l.gasAct,l.gasC.toFixed(2),l.calAnt,l.calAct,l.calC,l.total,l.fecha,l.ingresadoPor||'',l.rolUsuario||''].join(','));
+  const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent([h,...rows].join('\n'));
+  a.download='medidores_'+p+'.csv';a.click();toast('CSV exportado');
+}
+
+// ═══════════════════════════════════════
+// REPORTE + ENVÍO (staff)
+// ═══════════════════════════════════════
+function renderReporte(){
+  const p=v('repPer');
+  const data=lecturas.filter(l=>l.periodo===p).sort((a,b)=>a.depto.localeCompare(b.depto));
+  if(!data.length){$('repSummary').style.display='none';$('repList').innerHTML='<div class="empty"><div class="empty-icon">📊</div><div class="empty-title">Sin datos</div></div>';return;}
+  const totalG=data.reduce((s,l)=>s+l.total,0);
+  $('repSummary').style.display='block';
+  $('repTotal').textContent='$ '+fmt(totalG);
+  $('repMeta').textContent=data.length+' deptos · Agua: '+data.reduce((s,l)=>s+l.aguaC,0).toFixed(1)+'m³ · Gas: '+data.reduce((s,l)=>s+l.gasC,0).toFixed(1)+'m³';
+  $('repList').innerHTML=data.map(l=>{
+    const pA=Math.round(l.aguaC*cfg.tAP+cfg.tAF),pG=Math.round(l.gasC*cfg.tGP+cfg.tGF),pC=Math.round((l.calC/1000)*cfg.tCP+cfg.tCF);
+    const res=residentes.find(r=>r.depto===l.depto)||{};
+    return `<div class="report-card${isAnomaly(l)?' anomaly':''}">
+      <div class="rc-header">
+        <div><div class="rc-depto">Depto ${l.depto}${res.nombre?' · '+res.nombre:''}</div><div style="font-size:0.7rem;color:var(--muted);margin-top:2px;">${l.fecha}${isAnomaly(l)?' · <span style="color:var(--heat)">⚠</span>':''}</div></div>
+        <div class="rc-amount">$${fmt(l.total)}</div>
+      </div>
+      <div class="rc-lines">
+        <div class="rc-line"><span class="rc-line-label">💧 Agua ${l.aguaC.toFixed(1)}m³</span><span class="rc-line-val" style="color:var(--water)">$${fmt(pA)}</span></div>
+        <div class="rc-line"><span class="rc-line-label">🔥 Gas ${l.gasC.toFixed(1)}m³</span><span class="rc-line-val" style="color:var(--gas)">$${fmt(pG)}</span></div>
+        <div class="rc-line"><span class="rc-line-label">🌡 Calef ${l.calC.toLocaleString()}kcal</span><span class="rc-line-val" style="color:var(--heat)">$${fmt(pC)}</span></div>
+      </div>
+      ${(res.tel||res.email)?`<div class="rc-actions">
+        ${res.tel?`<button class="btn-wa" onclick="sendWA('${res.tel}','${l.depto}','${p}',${l.total},${l.aguaC},${l.gasC},${l.calC})">🟢 WhatsApp</button>`:''}
+        ${res.email?`<button class="btn-em" onclick="sendEmail('${res.email}','${l.depto}','${p}',${l.total},${l.aguaC},${l.gasC},${l.calC})">✉️ Email</button>`:''}
+      </div>`:`<div style="font-size:0.73rem;color:var(--muted);text-align:center;padding:6px 0;">Sin contacto — agregar en Config → Residentes</div>`}
+    </div>`;
+  }).join('');
+}
+
+function buildMsg(depto,periodo,total,aguaC,gasC,calC){
+  const pA=Math.round(aguaC*cfg.tAP+cfg.tAF),pG=Math.round(gasC*cfg.tGP+cfg.tGF),pC=Math.round((calC/1000)*cfg.tCP+cfg.tCF);
+  return {
+    subject:`Gastos Comunes ${perLabel(periodo)} — Depto ${depto}`,
+    body:`Estimado residente Depto ${depto},\n\nDetalle gastos comunes ${perLabel(periodo)}:\n\n💧 Agua: ${(+aguaC).toFixed(1)} m³ → $${fmt(pA)}\n🔥 Gas: ${(+gasC).toFixed(1)} m³ → $${fmt(pG)}\n🌡 Calefacción: ${(+calC).toLocaleString()} kcal → $${fmt(pC)}\n\n─────────────────\nTOTAL: $${fmt(total)}\n─────────────────\n\nSaludos,\nAdministración`
+  };
+}
+function sendWA(tel,depto,periodo,total,aguaC,gasC,calC){
+  const{body}=buildMsg(depto,periodo,total,aguaC,gasC,calC);
+  window.open('https://wa.me/'+tel.replace(/[^+\d]/g,'')+'?text='+encodeURIComponent(body),'_blank');
+}
+function sendEmail(email,depto,periodo,total,aguaC,gasC,calC){
+  const{subject,body}=buildMsg(depto,periodo,total,aguaC,gasC,calC);
+  window.open('mailto:'+email+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body));
+}
+
+// ═══════════════════════════════════════
+// BOLETA RESIDENTE
+// ═══════════════════════════════════════
+function renderBoletaResidente(){
+  const p=v('resPer');
+  const depto=currentUser.depto;
+  const l=lecturas.find(x=>x.depto===depto&&x.periodo===p);
+  const box=$('boletaContent');
+  if(!l){
+    box.innerHTML=`<div class="empty"><div class="empty-icon">🔍</div><div class="empty-title">Sin lectura</div><div class="empty-sub">No hay lectura registrada para ${perLabel(p)}</div></div>`;
+    return;
+  }
+  const pA=Math.round(l.aguaC*cfg.tAP+cfg.tAF),pG=Math.round(l.gasC*cfg.tGP+cfg.tGF),pC=Math.round((l.calC/1000)*cfg.tCP+cfg.tCF);
+  const res=currentUser.residente;
+  box.innerHTML=`
+    <div class="boleta">
+      <div class="boleta-header">
+        <div class="boleta-title">Gastos Comunes</div>
+        <div class="boleta-depto">Depto ${depto}</div>
+        <div class="boleta-periodo">${perLabel(p)} · ${l.fecha}</div>
+        ${res.nombre?`<div style="font-size:0.8rem;color:var(--muted);margin-top:3px;">${res.nombre}</div>`:''}
+      </div>
+      <div class="boleta-lines">
+        <div class="boleta-line">
+          <div class="boleta-line-left"><span class="boleta-line-icon">💧</span><div><div class="boleta-line-label">Agua</div><div class="boleta-line-detail">${l.aguaC.toFixed(1)} m³ × $${cfg.tAP} + fijo $${fmt(cfg.tAF)}</div></div></div>
+          <div class="boleta-line-amount" style="color:var(--water)">$${fmt(pA)}</div>
+        </div>
+        <div class="boleta-line">
+          <div class="boleta-line-left"><span class="boleta-line-icon">🔥</span><div><div class="boleta-line-label">Gas</div><div class="boleta-line-detail">${l.gasC.toFixed(1)} m³ × $${cfg.tGP} + fijo $${fmt(cfg.tGF)}</div></div></div>
+          <div class="boleta-line-amount" style="color:var(--gas)">$${fmt(pG)}</div>
+        </div>
+        <div class="boleta-line">
+          <div class="boleta-line-left"><span class="boleta-line-icon">🌡</span><div><div class="boleta-line-label">Calefacción</div><div class="boleta-line-detail">${l.calC.toLocaleString()} kcal × $${cfg.tCP}/Mcal + fijo $${fmt(cfg.tCF)}</div></div></div>
+          <div class="boleta-line-amount" style="color:var(--heat)">$${fmt(pC)}</div>
+        </div>
+      </div>
+      <div class="boleta-total">
+        <div><div class="boleta-total-label">TOTAL A PAGAR</div></div>
+        <div class="boleta-total-value">$${fmt(l.total)}</div>
+      </div>
+      ${isAnomaly(l)?`<div class="alert-banner warn" style="margin-bottom:12px;">⚠ <div>Se detectó un consumo mayor al promedio. Si tienes dudas, contacta a administración.</div></div>`:''}
+      <div class="boleta-footer">Edificio · ${perLabel(p)} · Emitido ${new Date().toLocaleDateString('es-CL')}</div>
+      <div class="boleta-actions">
+        <button class="btn btn-secondary btn-sm btn-icon" onclick="compartirBoleta('${depto}','${p}',${l.total},${l.aguaC},${l.gasC},${l.calC})" style="flex:1;margin-bottom:0">📤 Compartir</button>
+        <button class="btn btn-secondary btn-sm btn-icon" onclick="window.print()" style="flex:1;margin-bottom:0">🖨 Imprimir</button>
+      </div>
+    </div>`;
+}
+
+function compartirBoleta(depto,periodo,total,aguaC,gasC,calC){
+  const{subject,body}=buildMsg(depto,periodo,total,aguaC,gasC,calC);
+  if(navigator.share){
+    navigator.share({title:subject,text:body}).catch(()=>{});
+  } else {
+    navigator.clipboard.writeText(body).then(()=>toast('Boleta copiada al portapapeles'));
+  }
+}
+
+// ═══════════════════════════════════════
+// HISTORIAL RESIDENTE
+// ═══════════════════════════════════════
+function renderResHistorial(){
+  const depto=currentUser.depto;
+  const data=lecturas.filter(l=>l.depto===depto).sort((a,b)=>b.periodo.localeCompare(a.periodo));
+  const el=$('resHistList');
+  if(!data.length){el.innerHTML='<div class="empty"><div class="empty-icon">📂</div><div class="empty-title">Sin historial</div><div class="empty-sub">Aún no hay lecturas registradas para tu departamento</div></div>';return;}
+  el.innerHTML=data.map(l=>`
+    <div class="hist-res-item" onclick="verBoletaMes('${l.periodo}')">
+      <div class="hist-res-row">
+        <div class="hist-res-mes">${perLabel(l.periodo)}</div>
+        <div class="hist-res-amount">$${fmt(l.total)}</div>
+      </div>
+      <div class="hist-res-detail">💧 ${l.aguaC.toFixed(1)}m³ &nbsp; 🔥 ${l.gasC.toFixed(1)}m³ &nbsp; 🌡 ${l.calC.toLocaleString()}kcal ${isAnomaly(l)?'· ⚠ Anómalo':''}</div>
+    </div>`).join('');
+}
+function verBoletaMes(periodo){
+  set('resPer',periodo);
+  goTo('miboleta');
+}
+
+// ═══════════════════════════════════════
+// SUPABASE SYNC
+// ═══════════════════════════════════════
+async function attemptSync(){
+  if(!isOnline||!cfg.supaUrl||!cfg.supaKey)return;
+  const pending=lecturas.filter(l=>!l.synced);if(!pending.length)return;
+  let ok=0;
+  for(const l of pending){
+    try{
+      const r=await fetch(cfg.supaUrl+'/rest/v1/lecturas',{method:'POST',headers:{'Content-Type':'application/json','apikey':cfg.supaKey,'Authorization':'Bearer '+cfg.supaKey,'Prefer':'return=minimal'},body:JSON.stringify({periodo:l.periodo,depto:l.depto,agua_ant:l.aguaAnt,agua_act:l.aguaAct,agua_c:l.aguaC,gas_ant:l.gasAnt,gas_act:l.gasAct,gas_c:l.gasC,cal_ant:l.calAnt,cal_act:l.calAct,cal_c:l.calC,total:l.total,fecha:l.fecha,ingresado_por:l.ingresadoPor,rol_usuario:l.rolUsuario})});
+      if(r.ok||r.status===201||r.status===409){l.synced=true;ok++;}
+    }catch(e){}
+  }
+  localStorage.setItem('m360_lec3',JSON.stringify(lecturas));
+  if(ok>0){toast('☁️ '+ok+' lectura'+(ok>1?'s':'')+' sincronizada'+(ok>1?'s':''));updatePendingBadge();renderHome();}
+}
+async function testSupa(){
+  saveCfg();
+  if(!cfg.supaUrl||!cfg.supaKey){toast('Completa URL y Key','err');return;}
+  try{const r=await fetch(cfg.supaUrl+'/rest/v1/lecturas?limit=1',{headers:{'apikey':cfg.supaKey,'Authorization':'Bearer '+cfg.supaKey}});
+  if(r.ok)toast('✅ Conexión exitosa');else toast('Error '+r.status,'err');}
+  catch(e){toast('No se pudo conectar','err');}
+}
+
+// ═══════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════
+let toastT;
+function toast(msg,type='ok'){
+  const t=$('toast');if(!t)return;
+  t.className='toast toast-'+type+' show';t.textContent=msg;
+  clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),3200);
+}
+
+// ═══════════════════════════════════════
+// SERVICE WORKER
+// ═══════════════════════════════════════
+if('serviceWorker'in navigator){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+  navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.type==='DO_SYNC')attemptSync();});
+}
+</script>
+</body>
+</html>

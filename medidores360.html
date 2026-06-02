@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Medidores360</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap');
+  :root {
+    --bg: #0f1117; --surface: #181c27; --surface2: #1f2435; --border: #2a3050;
+    --accent: #4af0a0; --accent2: #5b8fff; --accent3: #ffb84a;
+    --water: #4af0d0; --gas: #ff7a5c; --heat: #ffb84a;
+    --text: #e8ecf4; --muted: #7a849e; --danger: #ff5c7a; --radius: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+  .header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 16px 28px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+  .logo { font-family: 'DM Serif Display', serif; font-size: 1.4rem; color: var(--accent); }
+  .logo span { color: var(--text); font-style: italic; }
+  .nav { display: flex; gap: 4px; padding: 16px 28px 0; border-bottom: 1px solid var(--border); background: var(--surface); overflow-x: auto; }
+  .nav-btn { padding: 10px 20px; border: none; background: transparent; color: var(--muted); font-family: 'DM Sans', sans-serif; font-size: 0.88rem; font-weight: 500; cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.2s; white-space: nowrap; }
+  .nav-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .nav-btn:hover:not(.active) { color: var(--text); }
+  .main { padding: 28px; max-width: 1100px; margin: 0 auto; }
+  .view { display: none; }
+  .view.active { display: block; animation: fadeIn 0.25s ease; }
+  @keyframes fadeIn { from { opacity:0; transform: translateY(8px); } to { opacity:1; transform: translateY(0); } }
+  .section-title { font-family: 'DM Serif Display', serif; font-size: 1.6rem; margin-bottom: 6px; }
+  .section-sub { font-size: 0.85rem; color: var(--muted); margin-bottom: 24px; }
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 28px; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; position: relative; overflow: hidden; }
+  .stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+  .stat-card.water::before { background: var(--water); }
+  .stat-card.gas::before { background: var(--gas); }
+  .stat-card.heat::before { background: var(--heat); }
+  .stat-card.total::before { background: var(--accent); }
+  .stat-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+  .stat-value { font-family: 'DM Mono', monospace; font-size: 1.8rem; font-weight: 500; }
+  .stat-unit { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+  .period-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
+  .period-label { font-size: 0.85rem; color: var(--muted); }
+  select, input[type="text"], input[type="number"], input[type="month"] { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); padding: 8px 14px; font-family: 'DM Sans', sans-serif; font-size: 0.88rem; outline: none; transition: border-color 0.2s; }
+  select:focus, input:focus { border-color: var(--accent); }
+  .btn { padding: 9px 20px; border-radius: 8px; border: none; font-family: 'DM Sans', sans-serif; font-size: 0.88rem; font-weight: 600; cursor: pointer; transition: all 0.18s; }
+  .btn-primary { background: var(--accent); color: #0f1117; }
+  .btn-primary:hover { opacity: 0.85; transform: translateY(-1px); }
+  .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-danger { background: transparent; color: var(--danger); border: 1px solid var(--danger); font-size: 0.78rem; padding: 5px 12px; }
+  .btn-sm { padding: 6px 14px; font-size: 0.82rem; }
+  .table-wrap { overflow-x: auto; border-radius: var(--radius); border: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; background: var(--surface); }
+  thead { background: var(--surface2); }
+  th { padding: 12px 16px; text-align: left; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); font-weight: 600; }
+  td { padding: 13px 16px; font-size: 0.87rem; border-top: 1px solid var(--border); }
+  tr:hover td { background: var(--surface2); }
+  .mono { font-family: 'DM Mono', monospace; }
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; }
+  .badge-ok { background: rgba(74,240,160,0.12); color: var(--accent); }
+  .badge-warn { background: rgba(255,184,74,0.12); color: var(--heat); }
+  .badge-water { background: rgba(74,240,208,0.12); color: var(--water); }
+  .badge-gas { background: rgba(255,122,92,0.12); color: var(--gas); }
+  .badge-heat { background: rgba(255,184,74,0.12); color: var(--heat); }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-label { font-size: 0.8rem; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+  .form-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; margin-bottom: 20px; }
+  .form-card-title { font-size: 0.82rem; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 18px; display: flex; align-items: center; gap: 8px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .dot-water { background: var(--water); }
+  .dot-gas { background: var(--gas); }
+  .dot-heat { background: var(--heat); }
+  .dot-green { background: var(--accent); }
+  input.error { border-color: var(--danger) !important; }
+  .error-msg { font-size: 0.75rem; color: var(--danger); display: none; }
+  .error-msg.show { display: block; }
+  .alert { padding: 14px 18px; border-radius: 8px; font-size: 0.87rem; margin-bottom: 20px; display: none; align-items: center; gap: 10px; }
+  .alert-success { background: rgba(74,240,160,0.1); border: 1px solid rgba(74,240,160,0.3); color: var(--accent); }
+  .alert-warn { background: rgba(255,184,74,0.1); border: 1px solid rgba(255,184,74,0.3); color: var(--heat); }
+  .alert.show { display: flex; }
+  .report-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px; margin-bottom: 16px; }
+  .report-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; flex-wrap: wrap; gap: 12px; }
+  .report-depto { font-family: 'DM Serif Display', serif; font-size: 1.3rem; }
+  .report-total { text-align: right; }
+  .report-total-label { font-size: 0.78rem; color: var(--muted); }
+  .report-total-value { font-family: 'DM Mono', monospace; font-size: 1.8rem; color: var(--accent); }
+  .line-items { border-top: 1px solid var(--border); padding-top: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .line-item { display: flex; justify-content: space-between; align-items: center; font-size: 0.88rem; }
+  .line-item-label { color: var(--muted); }
+  .line-item-value { font-family: 'DM Mono', monospace; color: var(--text); }
+  .progress-bar-wrap { height: 4px; background: var(--border); border-radius: 2px; margin-top: 4px; overflow: hidden; }
+  .progress-bar { height: 100%; border-radius: 2px; }
+  .empty { text-align: center; padding: 60px 20px; color: var(--muted); }
+  .empty-icon { font-size: 2.5rem; margin-bottom: 12px; }
+  .tarifa-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  .tarifa-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+  .tarifa-name { font-weight: 600; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="logo">Medidores<span>360</span></div>
+  <div style="font-size:0.78rem;color:var(--muted);font-family:'DM Mono',monospace">Gestión de Gastos Comunes</div>
+</div>
+<div class="nav">
+  <button class="nav-btn active" onclick="showView('dashboard')">📊 Dashboard</button>
+  <button class="nav-btn" onclick="showView('captura')">📝 Capturar</button>
+  <button class="nav-btn" onclick="showView('historial')">📋 Historial</button>
+  <button class="nav-btn" onclick="showView('reporte')">💸 Reporte</button>
+  <button class="nav-btn" onclick="showView('config')">⚙️ Tarifas</button>
+</div>
+<div class="main">
+
+  <!-- DASHBOARD -->
+  <div class="view active" id="view-dashboard">
+    <div class="section-title">Panel General</div>
+    <div class="section-sub">Resumen del período actual</div>
+    <div class="stats-grid">
+      <div class="stat-card total"><div class="stat-label">Unidades Totales</div><div class="stat-value">120</div><div class="stat-unit">departamentos</div></div>
+      <div class="stat-card water"><div class="stat-label">Lecturas Ingresadas</div><div class="stat-value" id="dashIngresadas">0</div><div class="stat-unit">este período</div></div>
+      <div class="stat-card gas"><div class="stat-label">Pendientes</div><div class="stat-value" id="dashPendientes">120</div><div class="stat-unit">por ingresar</div></div>
+      <div class="stat-card heat"><div class="stat-label">Alertas</div><div class="stat-value" id="dashAlertas">0</div><div class="stat-unit">consumos anómalos</div></div>
+    </div>
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:20px;">
+      <div class="form-card-title"><span class="dot dot-green"></span> Progreso del Período</div>
+      <div style="height:12px;background:var(--border);border-radius:6px;overflow:hidden;margin-bottom:8px;"><div id="progressBar" style="height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0%;border-radius:6px;transition:width 0.5s;"></div></div>
+      <div style="display:flex;justify-content:space-between;font-size:0.8rem;color:var(--muted);"><span id="progressLabel">0 de 120 lecturas ingresadas</span><span id="progressPct">0%</span></div>
+    </div>
+    <div id="alertasBanner"></div>
+    <div class="table-wrap" id="dashTable" style="display:none;">
+      <table><thead><tr><th>Depto</th><th>Agua (m³)</th><th>Gas (m³)</th><th>Calef. (kcal)</th><th>Total $</th><th>Estado</th></tr></thead>
+      <tbody id="dashTableBody"></tbody></table>
+    </div>
+    <div class="empty" id="dashEmpty">
+      <div class="empty-icon">🏢</div>
+      <div>No hay lecturas ingresadas aún para este período.</div>
+      <div style="margin-top:12px;"><button class="btn btn-primary" onclick="showView('captura')">Ingresar primera lectura</button></div>
+    </div>
+  </div>
+
+  <!-- CAPTURA -->
+  <div class="view" id="view-captura">
+    <div class="section-title">Capturar Lectura</div>
+    <div class="section-sub">Ingresa la lectura actual del medidor por unidad · Los errores se detectan automáticamente</div>
+    <div id="alertCaptura" class="alert alert-success">✅ Lectura guardada correctamente.</div>
+    <div id="alertError" class="alert alert-warn">⚠️ Verifica los datos: la lectura actual no puede ser menor a la anterior.</div>
+    <div class="form-card">
+      <div class="form-card-title"><span class="dot dot-green"></span> Identificación</div>
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">Período</label><input type="month" id="inpPeriodo" value="2026-05"></div>
+        <div class="form-group"><label class="form-label">N° Departamento</label><input type="text" id="inpDepto" placeholder="Ej: 301, Torre A-12"></div>
+      </div>
+    </div>
+    <div class="form-card">
+      <div class="form-card-title"><span class="dot dot-water"></span> Agua</div>
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">Lectura Anterior (m³)</label><input type="number" id="inpAguaAnt" placeholder="0.00" min="0" step="0.1"></div>
+        <div class="form-group"><label class="form-label">Lectura Actual (m³)</label><input type="number" id="inpAguaAct" placeholder="0.00" min="0" step="0.1" oninput="calcPreview()"><span class="error-msg" id="errAgua">⚠ Lectura actual menor a la anterior</span></div>
+        <div class="form-group"><label class="form-label">Consumo calculado</label><input type="text" id="prevAgua" placeholder="—" readonly style="color:var(--water);font-family:'DM Mono',monospace;"></div>
+      </div>
+    </div>
+    <div class="form-card">
+      <div class="form-card-title"><span class="dot dot-gas"></span> Gas</div>
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">Lectura Anterior (m³)</label><input type="number" id="inpGasAnt" placeholder="0.00" min="0" step="0.1"></div>
+        <div class="form-group"><label class="form-label">Lectura Actual (m³)</label><input type="number" id="inpGasAct" placeholder="0.00" min="0" step="0.1" oninput="calcPreview()"><span class="error-msg" id="errGas">⚠ Lectura actual menor a la anterior</span></div>
+        <div class="form-group"><label class="form-label">Consumo calculado</label><input type="text" id="prevGas" placeholder="—" readonly style="color:var(--gas);font-family:'DM Mono',monospace;"></div>
+      </div>
+    </div>
+    <div class="form-card">
+      <div class="form-card-title"><span class="dot dot-heat"></span> Calefacción Central</div>
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">Lectura Anterior (kcal)</label><input type="number" id="inpCalAnt" placeholder="0" min="0"></div>
+        <div class="form-group"><label class="form-label">Lectura Actual (kcal)</label><input type="number" id="inpCalAct" placeholder="0" min="0" oninput="calcPreview()"><span class="error-msg" id="errCal">⚠ Lectura actual menor a la anterior</span></div>
+        <div class="form-group"><label class="form-label">Consumo calculado</label><input type="text" id="prevCal" placeholder="—" readonly style="color:var(--heat);font-family:'DM Mono',monospace;"></div>
+      </div>
+    </div>
+    <div class="form-card" style="background:var(--surface2);">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+        <div><div style="font-size:0.8rem;color:var(--muted);">Total estimado a cobrar</div><div style="font-family:'DM Mono',monospace;font-size:2rem;color:var(--accent);" id="prevTotal">$ 0</div></div>
+        <div style="display:flex;gap:10px;">
+          <button class="btn btn-secondary" onclick="limpiarForm()">Limpiar</button>
+          <button class="btn btn-primary" onclick="guardarLectura()">Guardar Lectura →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HISTORIAL -->
+  <div class="view" id="view-historial">
+    <div class="section-title">Historial de Lecturas</div>
+    <div class="section-sub">Consulta y elimina lecturas registradas</div>
+    <div class="period-bar">
+      <span class="period-label">Período:</span><input type="month" id="filtPeriodo" value="2026-05" onchange="renderHistorial()">
+      <span class="period-label">Depto:</span><input type="text" id="filtDepto" placeholder="Todos" oninput="renderHistorial()" style="width:120px;">
+    </div>
+    <div class="table-wrap">
+      <table><thead><tr><th>Período</th><th>Depto</th><th>Agua (m³)</th><th>Gas (m³)</th><th>Calef. (kcal)</th><th>Total $</th><th>Estado</th><th></th></tr></thead>
+      <tbody id="histTableBody"><tr><td colspan="8" style="text-align:center;color:var(--muted);padding:40px;">No hay lecturas registradas</td></tr></tbody></table>
+    </div>
+  </div>
+
+  <!-- REPORTE -->
+  <div class="view" id="view-reporte">
+    <div class="section-title">Reporte de Cobro</div>
+    <div class="section-sub">Detalle de gastos comunes por departamento</div>
+    <div class="period-bar">
+      <span class="period-label">Período:</span><input type="month" id="repPeriodo" value="2026-05" onchange="renderReporte()">
+      <button class="btn btn-primary btn-sm" onclick="exportarCSV()">⬇ Exportar CSV</button>
+    </div>
+    <div id="reporteContent"><div class="empty"><div class="empty-icon">📄</div><div>Ingresa lecturas primero para generar el reporte.</div></div></div>
+  </div>
+
+  <!-- CONFIG -->
+  <div class="view" id="view-config">
+    <div class="section-title">Configuración de Tarifas</div>
+    <div class="section-sub">Define precios y umbrales de alerta</div>
+    <div class="tarifa-grid">
+      <div class="tarifa-card"><div class="tarifa-name"><span class="dot dot-water"></span> Agua</div>
+        <div class="form-group"><label class="form-label">Precio por m³ ($)</label><input type="number" id="tarifaAgua" value="850" min="0" oninput="saveTarifas()"></div>
+        <div style="margin-top:12px;font-size:0.85rem;color:var(--muted);">Cargo fijo $<input type="number" id="fijoAgua" value="1200" min="0" oninput="saveTarifas()" style="width:100px;padding:6px 10px;margin-left:8px;"></div>
+      </div>
+      <div class="tarifa-card"><div class="tarifa-name"><span class="dot dot-gas"></span> Gas</div>
+        <div class="form-group"><label class="form-label">Precio por m³ ($)</label><input type="number" id="tarifaGas" value="620" min="0" oninput="saveTarifas()"></div>
+        <div style="margin-top:12px;font-size:0.85rem;color:var(--muted);">Cargo fijo $<input type="number" id="fijoGas" value="900" min="0" oninput="saveTarifas()" style="width:100px;padding:6px 10px;margin-left:8px;"></div>
+      </div>
+      <div class="tarifa-card"><div class="tarifa-name"><span class="dot dot-heat"></span> Calefacción</div>
+        <div class="form-group"><label class="form-label">Precio por Mcal ($)</label><input type="number" id="tarifaCal" value="180" min="0" oninput="saveTarifas()"></div>
+        <div style="margin-top:12px;font-size:0.85rem;color:var(--muted);">Cargo fijo $<input type="number" id="fijoCal" value="2500" min="0" oninput="saveTarifas()" style="width:100px;padding:6px 10px;margin-left:8px;"></div>
+      </div>
+    </div>
+    <div class="form-card" style="margin-top:16px;">
+      <div class="form-card-title"><span class="dot dot-green"></span> Umbrales de Alerta por Consumo Anómalo</div>
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">Agua máx. normal (m³/mes)</label><input type="number" id="alertaAgua" value="15" min="0" oninput="saveTarifas()"></div>
+        <div class="form-group"><label class="form-label">Gas máx. normal (m³/mes)</label><input type="number" id="alertaGas" value="20" min="0" oninput="saveTarifas()"></div>
+        <div class="form-group"><label class="form-label">Calef. máx. normal (kcal/mes)</label><input type="number" id="alertaCal" value="5000" min="0" oninput="saveTarifas()"></div>
+      </div>
+    </div>
+    <div class="alert alert-success show">✅ Los cambios se guardan automáticamente</div>
+  </div>
+
+</div>
+<script>
+let lecturas = JSON.parse(localStorage.getItem('med360_lecturas') || '[]');
+let tarifas = JSON.parse(localStorage.getItem('med360_tarifas') || 'null') || { agua:850,fijoAgua:1200,gas:620,fijoGas:900,cal:180,fijoCal:2500,alertaAgua:15,alertaGas:20,alertaCal:5000 };
+
+function saveLecturas() { localStorage.setItem('med360_lecturas', JSON.stringify(lecturas)); }
+function saveTarifas() {
+  tarifas.agua = +document.getElementById('tarifaAgua').value;
+  tarifas.fijoAgua = +document.getElementById('fijoAgua').value;
+  tarifas.gas = +document.getElementById('tarifaGas').value;
+  tarifas.fijoGas = +document.getElementById('fijoGas').value;
+  tarifas.cal = +document.getElementById('tarifaCal').value;
+  tarifas.fijoCal = +document.getElementById('fijoCal').value;
+  tarifas.alertaAgua = +document.getElementById('alertaAgua').value;
+  tarifas.alertaGas = +document.getElementById('alertaGas').value;
+  tarifas.alertaCal = +document.getElementById('alertaCal').value;
+  localStorage.setItem('med360_tarifas', JSON.stringify(tarifas));
+}
+function calcTotal(l) {
+  return Math.round((l.aguaConsumo*tarifas.agua)+tarifas.fijoAgua+(l.gasConsumo*tarifas.gas)+tarifas.fijoGas+(l.calConsumo/1000*tarifas.cal)+tarifas.fijoCal);
+}
+function hasAnomalia(l) { return l.aguaConsumo>tarifas.alertaAgua||l.gasConsumo>tarifas.alertaGas||l.calConsumo>tarifas.alertaCal; }
+
+function showView(id) {
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('view-'+id).classList.add('active');
+  const map={dashboard:0,captura:1,historial:2,reporte:3,config:4};
+  document.querySelectorAll('.nav-btn')[map[id]].classList.add('active');
+  if(id==='historial') renderHistorial();
+  if(id==='reporte') renderReporte();
+  if(id==='dashboard') renderDashboard();
+  if(id==='config') loadTarifas();
+}
+
+function calcPreview() {
+  const aa=+document.getElementById('inpAguaAnt').value||0, ac=+document.getElementById('inpAguaAct').value||0;
+  const ga=+document.getElementById('inpGasAnt').value||0, gc=+document.getElementById('inpGasAct').value||0;
+  const ca=+document.getElementById('inpCalAnt').value||0, cc=+document.getElementById('inpCalAct').value||0;
+  const aguaC=Math.max(0,ac-aa), gasC=Math.max(0,gc-ga), calC=Math.max(0,cc-ca);
+  document.getElementById('prevAgua').value=aguaC.toFixed(2)+' m³';
+  document.getElementById('prevGas').value=gasC.toFixed(2)+' m³';
+  document.getElementById('prevCal').value=calC.toLocaleString()+' kcal';
+  const total=Math.round(aguaC*tarifas.agua+tarifas.fijoAgua+gasC*tarifas.gas+tarifas.fijoGas+(calC/1000*tarifas.cal)+tarifas.fijoCal);
+  document.getElementById('prevTotal').textContent='$ '+total.toLocaleString('es-CL');
+  const ea=document.getElementById('errAgua'), eg=document.getElementById('errGas'), ec=document.getElementById('errCal');
+  const ia=document.getElementById('inpAguaAct'), ig=document.getElementById('inpGasAct'), ic=document.getElementById('inpCalAct');
+  if(document.getElementById('inpAguaAnt').value&&ac<aa){ea.classList.add('show');ia.classList.add('error');}else{ea.classList.remove('show');ia.classList.remove('error');}
+  if(document.getElementById('inpGasAnt').value&&gc<ga){eg.classList.add('show');ig.classList.add('error');}else{eg.classList.remove('show');ig.classList.remove('error');}
+  if(document.getElementById('inpCalAnt').value&&cc<ca){ec.classList.add('show');ic.classList.add('error');}else{ec.classList.remove('show');ic.classList.remove('error');}
+}
+
+function limpiarForm() {
+  ['inpDepto','inpAguaAnt','inpAguaAct','inpGasAnt','inpGasAct','inpCalAnt','inpCalAct'].forEach(id=>{document.getElementById(id).value='';});
+  ['prevAgua','prevGas','prevCal'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('prevTotal').textContent='$ 0';
+}
+
+function guardarLectura() {
+  const periodo=document.getElementById('inpPeriodo').value;
+  const depto=document.getElementById('inpDepto').value.trim().toUpperCase();
+  if(!depto){alert('Ingresa el número de departamento');return;}
+  const aa=+document.getElementById('inpAguaAnt').value||0,ac=+document.getElementById('inpAguaAct').value||0;
+  const ga=+document.getElementById('inpGasAnt').value||0,gc=+document.getElementById('inpGasAct').value||0;
+  const ca=+document.getElementById('inpCalAnt').value||0,cc=+document.getElementById('inpCalAct').value||0;
+  if(ac<aa||gc<ga||cc<ca){document.getElementById('alertError').classList.add('show');setTimeout(()=>document.getElementById('alertError').classList.remove('show'),3000);return;}
+  lecturas=lecturas.filter(l=>!(l.depto===depto&&l.periodo===periodo));
+  const entry={id:Date.now(),periodo,depto,aguaAnt:aa,aguaAct:ac,aguaConsumo:ac-aa,gasAnt:ga,gasAct:gc,gasConsumo:gc-ga,calAnt:ca,calAct:cc,calConsumo:cc-ca,fecha:new Date().toLocaleDateString('es-CL')};
+  entry.total=calcTotal(entry);
+  lecturas.push(entry);
+  saveLecturas();
+  document.getElementById('alertCaptura').classList.add('show');
+  setTimeout(()=>document.getElementById('alertCaptura').classList.remove('show'),3000);
+  limpiarForm();
+  renderDashboard();
+}
+
+function renderDashboard() {
+  const periodo='2026-05';
+  const dp=lecturas.filter(l=>l.periodo===periodo);
+  const ingresadas=dp.length, total=120, pendientes=Math.max(0,total-ingresadas);
+  const anomalias=dp.filter(hasAnomalia);
+  document.getElementById('dashIngresadas').textContent=ingresadas;
+  document.getElementById('dashPendientes').textContent=pendientes;
+  document.getElementById('dashAlertas').textContent=anomalias.length;
+  const pct=Math.round((ingresadas/total)*100);
+  document.getElementById('progressBar').style.width=pct+'%';
+  document.getElementById('progressLabel').textContent=ingresadas+' de '+total+' lecturas ingresadas';
+  document.getElementById('progressPct').textContent=pct+'%';
+  const banner=document.getElementById('alertasBanner');
+  banner.innerHTML=anomalias.length>0?anomalias.map(a=>`<div class="alert alert-warn show" style="margin-bottom:8px;">⚠ Depto <strong>${a.depto}</strong>: consumo anómalo — ${a.aguaConsumo>tarifas.alertaAgua?'Agua: '+a.aguaConsumo.toFixed(1)+' m³ ':''}${a.gasConsumo>tarifas.alertaGas?'Gas: '+a.gasConsumo.toFixed(1)+' m³ ':''}${a.calConsumo>tarifas.alertaCal?'Calef: '+a.calConsumo.toLocaleString()+' kcal':''}</div>`).join(''):'';
+  if(dp.length===0){document.getElementById('dashEmpty').style.display='block';document.getElementById('dashTable').style.display='none';}
+  else{
+    document.getElementById('dashEmpty').style.display='none';document.getElementById('dashTable').style.display='block';
+    document.getElementById('dashTableBody').innerHTML=dp.sort((a,b)=>a.depto.localeCompare(b.depto)).map(l=>`<tr><td><strong>${l.depto}</strong></td><td class="mono" style="color:var(--water)">${l.aguaConsumo.toFixed(1)}</td><td class="mono" style="color:var(--gas)">${l.gasConsumo.toFixed(1)}</td><td class="mono" style="color:var(--heat)">${l.calConsumo.toLocaleString()}</td><td class="mono" style="color:var(--accent)">$ ${l.total.toLocaleString('es-CL')}</td><td>${hasAnomalia(l)?'<span class="badge badge-warn">⚠ Anómalo</span>':'<span class="badge badge-ok">✓ Normal</span>'}</td></tr>`).join('');
+  }
+}
+
+function renderHistorial() {
+  const periodo=document.getElementById('filtPeriodo').value;
+  const fd=document.getElementById('filtDepto').value.trim().toUpperCase();
+  let data=lecturas.filter(l=>l.periodo===periodo);
+  if(fd) data=data.filter(l=>l.depto.includes(fd));
+  data.sort((a,b)=>a.depto.localeCompare(b.depto));
+  const tbody=document.getElementById('histTableBody');
+  if(!data.length){tbody.innerHTML='<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:40px;">No hay lecturas para este filtro</td></tr>';return;}
+  tbody.innerHTML=data.map(l=>`<tr><td class="mono" style="color:var(--muted)">${l.periodo}</td><td><strong>${l.depto}</strong></td><td><span class="badge badge-water">${l.aguaConsumo.toFixed(1)} m³</span></td><td><span class="badge badge-gas">${l.gasConsumo.toFixed(1)} m³</span></td><td><span class="badge badge-heat">${l.calConsumo.toLocaleString()} kcal</span></td><td class="mono" style="color:var(--accent)">$ ${l.total.toLocaleString('es-CL')}</td><td>${hasAnomalia(l)?'<span class="badge badge-warn">⚠ Anómalo</span>':'<span class="badge badge-ok">✓ Normal</span>'}</td><td><button class="btn btn-danger" onclick="eliminar(${l.id})">✕</button></td></tr>`).join('');
+}
+
+function eliminar(id) {
+  if(!confirm('¿Eliminar esta lectura?')) return;
+  lecturas=lecturas.filter(l=>l.id!==id); saveLecturas(); renderHistorial(); renderDashboard();
+}
+
+function renderReporte() {
+  const periodo=document.getElementById('repPeriodo').value;
+  const data=lecturas.filter(l=>l.periodo===periodo).sort((a,b)=>a.depto.localeCompare(b.depto));
+  const cont=document.getElementById('reporteContent');
+  if(!data.length){cont.innerHTML='<div class="empty"><div class="empty-icon">📄</div><div>No hay lecturas para este período.</div></div>';return;}
+  const totalGlobal=data.reduce((s,l)=>s+l.total,0);
+  cont.innerHTML=`<div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+    <div><div style="font-size:0.8rem;color:var(--muted);">TOTAL COMUNIDAD · ${periodo}</div><div style="font-family:'DM Mono',monospace;font-size:2rem;color:var(--accent);">$ ${totalGlobal.toLocaleString('es-CL')}</div></div>
+    <div style="display:flex;gap:20px;flex-wrap:wrap;">
+      <div style="text-align:center;"><div style="font-size:0.75rem;color:var(--muted);">Unidades</div><div class="mono" style="font-size:1.2rem;">${data.length}</div></div>
+      <div style="text-align:center;"><div style="font-size:0.75rem;color:var(--water);">Agua total</div><div class="mono" style="font-size:1.2rem;">${data.reduce((s,l)=>s+l.aguaConsumo,0).toFixed(1)} m³</div></div>
+      <div style="text-align:center;"><div style="font-size:0.75rem;color:var(--gas);">Gas total</div><div class="mono" style="font-size:1.2rem;">${data.reduce((s,l)=>s+l.gasConsumo,0).toFixed(1)} m³</div></div>
+    </div>
+  </div>`+data.map(l=>{
+    const pA=Math.round(l.aguaConsumo*tarifas.agua+tarifas.fijoAgua);
+    const pG=Math.round(l.gasConsumo*tarifas.gas+tarifas.fijoGas);
+    const pC=Math.round(l.calConsumo/1000*tarifas.cal+tarifas.fijoCal);
+    const mx=Math.max(pA,pG,pC,1);
+    return `<div class="report-card" style="${hasAnomalia(l)?'border-color:rgba(255,184,74,0.4)':''}">
+      <div class="report-header">
+        <div><div class="report-depto">Depto ${l.depto}</div><div style="font-size:0.8rem;color:var(--muted);margin-top:4px;">${l.fecha}${hasAnomalia(l)?' · <span style="color:var(--heat)">⚠ Consumo anómalo</span>':''}</div></div>
+        <div class="report-total"><div class="report-total-label">TOTAL A COBRAR</div><div class="report-total-value">$ ${l.total.toLocaleString('es-CL')}</div></div>
+      </div>
+      <div class="line-items">
+        <div><div class="line-item"><span class="line-item-label">💧 Agua · ${l.aguaConsumo.toFixed(1)} m³ × $${tarifas.agua} + fijo $${tarifas.fijoAgua}</span><span class="line-item-value" style="color:var(--water)">$ ${pA.toLocaleString('es-CL')}</span></div><div class="progress-bar-wrap"><div class="progress-bar" style="width:${Math.round(pA/mx*100)}%;background:var(--water)"></div></div></div>
+        <div><div class="line-item"><span class="line-item-label">🔥 Gas · ${l.gasConsumo.toFixed(1)} m³ × $${tarifas.gas} + fijo $${tarifas.fijoGas}</span><span class="line-item-value" style="color:var(--gas)">$ ${pG.toLocaleString('es-CL')}</span></div><div class="progress-bar-wrap"><div class="progress-bar" style="width:${Math.round(pG/mx*100)}%;background:var(--gas)"></div></div></div>
+        <div><div class="line-item"><span class="line-item-label">🌡 Calef. · ${l.calConsumo.toLocaleString()} kcal × $${tarifas.cal}/Mcal + fijo $${tarifas.fijoCal}</span><span class="line-item-value" style="color:var(--heat)">$ ${pC.toLocaleString('es-CL')}</span></div><div class="progress-bar-wrap"><div class="progress-bar" style="width:${Math.round(pC/mx*100)}%;background:var(--heat)"></div></div></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function exportarCSV() {
+  const periodo=document.getElementById('repPeriodo').value;
+  const data=lecturas.filter(l=>l.periodo===periodo);
+  if(!data.length){alert('No hay datos para exportar');return;}
+  const h='Período,Depto,Agua Ant,Agua Act,Agua Consumo m3,Gas Ant,Gas Act,Gas Consumo m3,Calef Ant,Calef Act,Calef Consumo kcal,Total CLP';
+  const rows=data.map(l=>`${l.periodo},${l.depto},${l.aguaAnt},${l.aguaAct},${l.aguaConsumo.toFixed(2)},${l.gasAnt},${l.gasAct},${l.gasConsumo.toFixed(2)},${l.calAnt},${l.calAct},${l.calConsumo},${l.total}`);
+  const csv=[h,...rows].join('\n');
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download='medidores_'+periodo+'.csv';a.click();URL.revokeObjectURL(url);
+}
+
+function loadTarifas() {
+  document.getElementById('tarifaAgua').value=tarifas.agua;document.getElementById('fijoAgua').value=tarifas.fijoAgua;
+  document.getElementById('tarifaGas').value=tarifas.gas;document.getElementById('fijoGas').value=tarifas.fijoGas;
+  document.getElementById('tarifaCal').value=tarifas.cal;document.getElementById('fijoCal').value=tarifas.fijoCal;
+  document.getElementById('alertaAgua').value=tarifas.alertaAgua;document.getElementById('alertaGas').value=tarifas.alertaGas;document.getElementById('alertaCal').value=tarifas.alertaCal;
+}
+
+renderDashboard();
+</script>
+</body>
+</html>
